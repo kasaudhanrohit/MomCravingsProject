@@ -1,0 +1,83 @@
+<header class="hdr">
+  <div class="container hdr__bar">
+    <button type="button" class="hdr__burger btn btn-ghost btn-icon" (click)="toggleDrawer()" [attr.aria-expanded]="drawerOpen()" aria-controls="mobile-drawer" aria-label="Open menu">
+      <i class="bi bi-list"></i>
+    </button>
+
+    <app-logo />
+
+    <nav class="hdr__nav" aria-label="Main">
+      @for (link of nav; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: !!link.exact }">{{ link.label }}</a>
+      }
+    </nav>
+
+    <div class="hdr__actions">
+      <a routerLink="/cart" class="hdr__cart btn btn-ghost btn-icon" [attr.aria-label]="'Cart, ' + cart.itemCount() + ' items'">
+        <i class="bi bi-bag"></i>
+        @if (cart.itemCount() > 0) {
+          <span class="hdr__badge">{{ cartBadge() }}</span>
+        }
+      </a>
+
+      @if (auth.currentUser(); as user) {
+        <div class="acct" (appClickOutside)="accountOpen.set(false)">
+          <button type="button" class="acct__btn" (click)="accountOpen.set(!accountOpen())" [attr.aria-expanded]="accountOpen()" aria-haspopup="menu">
+            <span class="acct__avatar">{{ initials() }}</span>
+            <span class="acct__name">{{ auth.firstName() }}</span>
+            <i class="bi bi-chevron-down"></i>
+          </button>
+          @if (accountOpen()) {
+            <div class="acct__menu" role="menu">
+              <div class="acct__head">
+                <strong>{{ user.fullName }}</strong>
+                <span>{{ user.email }}</span>
+              </div>
+              @if (auth.isAdmin()) {
+                <a routerLink="/admin/dashboard" role="menuitem"><i class="bi bi-speedometer2"></i> Admin Dashboard</a>
+              }
+              @for (link of accountNav; track link.path) {
+                <a [routerLink]="link.path" role="menuitem"><i class="bi {{ link.icon }}"></i> {{ link.label }}</a>
+              }
+              <button type="button" role="menuitem" (click)="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <a routerLink="/login" class="btn btn-ghost btn-sm hdr__login">Login</a>
+        <a routerLink="/register" class="btn btn-primary btn-sm hdr__register">Register</a>
+      }
+    </div>
+  </div>
+</header>
+
+<!-- Mobile drawer -->
+@if (drawerOpen()) {
+  <div class="drawer-backdrop" (click)="closeAll()"></div>
+}
+<aside id="mobile-drawer" class="drawer" [class.is-open]="drawerOpen()" [attr.aria-hidden]="!drawerOpen()" [attr.inert]="drawerOpen() ? null : ''">
+  <div class="drawer__head">
+    <app-logo size="sm" />
+    <button type="button" class="btn btn-ghost btn-icon" (click)="closeAll()" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <nav class="drawer__nav" aria-label="Mobile">
+    @for (link of nav; track link.path) {
+      <a [routerLink]="link.path" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: !!link.exact }"><i class="bi {{ link.icon }}"></i> {{ link.label }}</a>
+    }
+    <hr class="divider" />
+    @if (auth.isLoggedIn()) {
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/dashboard"><i class="bi bi-speedometer2"></i> Admin Dashboard</a>
+      }
+      @for (link of accountNav; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="is-active"><i class="bi {{ link.icon }}"></i> {{ link.label }}</a>
+      }
+      <button type="button" (click)="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+    } @else {
+      <div class="drawer__auth">
+        <a routerLink="/login" class="btn btn-outline btn-block">Login</a>
+        <a routerLink="/register" class="btn btn-primary btn-block">Register</a>
+      </div>
+    }
+  </nav>
+</aside>

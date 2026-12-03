@@ -1,0 +1,114 @@
+<app-page-header title="Your Cart" [subtitle]="cart.isEmpty() ? '' : cart.itemCount() + (cart.itemCount() === 1 ? ' item' : ' items') + ' ready for checkout'" [crumbs]="[{ label: 'Cart' }]" />
+
+<div class="container cart">
+  @if (cart.isEmpty()) {
+    <app-empty-state icon="bi-bag" title="Your cart is empty" message="Looks like you haven't added anything yet. Mom's kitchen is waiting!">
+      <a routerLink="/menu" class="btn btn-primary"><i class="bi bi-journal-text"></i> Browse menu</a>
+      <a routerLink="/subscriptions" class="btn btn-outline">Explore subscriptions</a>
+    </app-empty-state>
+  } @else {
+    <div class="cart__grid">
+      <section class="lines card" aria-label="Cart items">
+        <header class="lines__head">
+          <h2>Items</h2>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="clearCart()"><i class="bi bi-trash3"></i> Clear cart</button>
+        </header>
+        <ul>
+          @for (item of cart.items(); track item.foodId) {
+            <li class="line">
+              <img [src]="item.imageUrl" appImgFallback [alt]="item.name" width="96" height="72" />
+              <div class="line__info">
+                <strong>{{ item.name }}</strong>
+                <span class="text-muted text-sm">{{ item.unitPrice | inr }} each</span>
+              </div>
+              <app-quantity-selector size="sm" [min]="0" [max]="maxQty" [label]="item.name" [value]="item.quantity" (valueChange)="setQty(item, $event)" />
+              <strong class="line__total">{{ item.unitPrice * item.quantity | inr }}</strong>
+              <button type="button" class="btn btn-ghost btn-icon line__remove" (click)="remove(item)" [attr.aria-label]="'Remove ' + item.name"><i class="bi bi-x-lg"></i></button>
+            </li>
+          }
+        </ul>
+        <a routerLink="/menu" class="btn btn-ghost btn-sm"><i class="bi bi-plus-lg"></i> Add more items</a>
+      </section>
+
+      <aside class="summary">
+        <section class="card summary__box">
+          <h2>Apply coupon</h2>
+          @if (cart.coupon(); as c) {
+            <div class="applied" [class.applied--invalid]="!cart.couponResult()?.valid">
+              <i class="bi" [class.bi-ticket-perforated-fill]="cart.couponResult()?.valid" [class.bi-exclamation-triangle]="!cart.couponResult()?.valid"></i>
+              <div>
+                <strong>{{ c.code }}</strong>
+                <span>{{ cart.couponResult()?.message }}</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="removeCoupon()">Remove</button>
+            </div>
+          } @else {
+            <form class="coupon" [formGroup]="couponForm" (ngSubmit)="applyCoupon()">
+              <label class="visually-hidden" for="coupon">Coupon code</label>
+              <input id="coupon" class="input" formControlName="code" placeholder="Enter coupon code" autocomplete="off" />
+              <button type="submit" class="btn btn-accent" [disabled]="applying()">
+                @if (applying()) {
+                  <app-loader [inline]="true" />
+                } @else {
+                  Apply
+                }
+              </button>
+            </form>
+            @if (couponError()) {
+              <p class="field-error mt-2" role="alert">{{ couponError() }}</p>
+            }
+            @if (offers.data().length) {
+              <ul class="offers">
+                @for (o of offers.data(); track o.id) {
+                  <li>
+                    <div>
+                      <strong>{{ o.code }}</strong>
+                      <span>{{ o.description }}</span>
+                    </div>
+                    <button type="button" class="btn btn-light btn-sm" (click)="applyCoupon(o.code)" [disabled]="applying()">Apply</button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </section>
+
+        <section class="card summary__box">
+          <h2>Bill details</h2>
+          @let t = cart.totals();
+          <dl class="bill">
+            <div><dt>Item total</dt><dd>{{ t.subtotal | inr }}</dd></div>
+            @if (t.discount) {
+              <div class="bill__discount"><dt>Coupon discount</dt><dd>− {{ t.discount | inr }}</dd></div>
+            }
+            <div>
+              <dt>Delivery charge <small>(estimated)</small></dt>
+              <dd>
+                @if (t.deliveryCharge) {
+                  {{ t.deliveryCharge | inr }}
+                } @else {
+                  <span class="text-accent fw-600">FREE</span>
+                }
+              </dd>
+            </div>
+            <div class="bill__total"><dt>To pay</dt><dd>{{ t.total | inr }}</dd></div>
+          </dl>
+
+          @if (cart.amountForFreeDelivery() > 0) {
+            <p class="hint"><i class="bi bi-truck"></i> Add {{ cart.amountForFreeDelivery() | inr }} more for free delivery.</p>
+          }
+          @if (cart.belowMinimum()) {
+            <p class="hint hint--warn" role="alert"><i class="bi bi-exclamation-circle"></i> Minimum order value is {{ cart.minimumOrder() | inr }}. Add {{ cart.minimumOrder() - t.subtotal | inr }} more to continue.</p>
+          }
+
+          @if (cart.belowMinimum()) {
+            <button type="button" class="btn btn-primary btn-lg btn-block" disabled>Proceed to Checkout</button>
+          } @else {
+            <a routerLink="/checkout" class="btn btn-primary btn-lg btn-block">Proceed to Checkout <i class="bi bi-arrow-right"></i></a>
+          }
+          <p class="text-sm text-muted text-center mt-2">Pickup orders have no delivery charge — choose at checkout.</p>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

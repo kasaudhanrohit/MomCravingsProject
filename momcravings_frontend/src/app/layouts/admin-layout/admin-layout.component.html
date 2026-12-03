@@ -1,0 +1,71 @@
+<div class="admin" [class.sidebar-open]="sidebarOpen()">
+  <aside class="side" aria-label="Admin navigation">
+    <div class="side__brand">
+      <app-logo size="sm" [onDark]="true" link="/admin/dashboard" />
+      <span class="side__tag">Admin</span>
+    </div>
+    <nav class="side__nav">
+      @for (group of groups; track group.title) {
+        <p class="side__group">{{ group.title }}</p>
+        @for (link of group.links; track link.path) {
+          <a [routerLink]="link.path" routerLinkActive="is-active"><i class="bi {{ link.icon }}"></i><span>{{ link.label }}</span></a>
+        }
+      }
+    </nav>
+    <div class="side__foot">
+      <a routerLink="/" class="side__site"><i class="bi bi-shop"></i><span>View website</span></a>
+    </div>
+  </aside>
+  @if (sidebarOpen()) {
+    <div class="side-backdrop" (click)="sidebarOpen.set(false)"></div>
+  }
+
+  <div class="main">
+    <header class="top">
+      <button type="button" class="btn btn-ghost btn-icon top__burger" (click)="sidebarOpen.set(!sidebarOpen())" aria-label="Toggle navigation" [attr.aria-expanded]="sidebarOpen()">
+        <i class="bi bi-list"></i>
+      </button>
+      <h1 class="top__title">{{ pageTitle() }}</h1>
+      <div class="spacer"></div>
+
+      <div class="pop" (appClickOutside)="notificationsOpen.set(false)">
+        <button type="button" class="btn btn-ghost btn-icon" (click)="notificationsOpen.set(!notificationsOpen()); profileOpen.set(false)" aria-label="Notifications" [attr.aria-expanded]="notificationsOpen()">
+          <i class="bi bi-bell"></i>
+        </button>
+        @if (notificationsOpen()) {
+          <div class="pop__menu pop__menu--wide" role="dialog" aria-label="Notifications">
+            <div class="pop__head"><strong>Notifications</strong></div>
+            <div class="pop__empty">
+              <i class="bi bi-bell-slash"></i>
+              <span>You're all caught up.</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="pop" (appClickOutside)="profileOpen.set(false)">
+        <button type="button" class="top__profile" (click)="profileOpen.set(!profileOpen()); notificationsOpen.set(false)" aria-haspopup="menu" [attr.aria-expanded]="profileOpen()">
+          <span class="top__avatar">{{ initials() }}</span>
+          <span class="top__who">
+            <strong>{{ auth.currentUser()?.fullName }}</strong>
+            <small>Administrator</small>
+          </span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        @if (profileOpen()) {
+          <div class="pop__menu" role="menu">
+            <div class="pop__head">
+              <strong>{{ auth.currentUser()?.fullName }}</strong>
+              <small>{{ auth.currentUser()?.email }}</small>
+            </div>
+            <a routerLink="/admin/settings" role="menuitem"><i class="bi bi-gear"></i> Business settings</a>
+            <a routerLink="/" role="menuitem"><i class="bi bi-shop"></i> View website</a>
+            <button type="button" role="menuitem" (click)="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+          </div>
+        }
+      </div>
+    </header>
+
+    <main class="content"><router-outlet /></main>
+  </div>
+</div>

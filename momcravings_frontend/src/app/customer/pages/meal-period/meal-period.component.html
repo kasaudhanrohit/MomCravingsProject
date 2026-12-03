@@ -1,0 +1,54 @@
+<app-page-header [title]="copy().title" [subtitle]="copy().subtitle" [crumbs]="[{ label: 'Menu', link: '/menu' }, { label: copy().title }]">
+  <a [routerLink]="otherPeriod().link" class="btn btn-light btn-sm">Switch to {{ otherPeriod().label }} <i class="bi bi-arrow-left-right"></i></a>
+</app-page-header>
+
+<div class="container mp">
+  <div class="days" role="tablist" aria-label="Choose a day">
+    @for (d of days; track d.iso) {
+      <button type="button" role="tab" class="day" [class.is-active]="selectedDate() === d.iso" [attr.aria-selected]="selectedDate() === d.iso" (click)="selectedDate.set(d.iso)">
+        <strong>{{ d.label }}</strong>
+        <small>{{ d.sub }}</small>
+      </button>
+    }
+  </div>
+
+  @if (view.loading() && !view.data()) {
+    <app-loader [label]="'Loading ' + copy().title.toLowerCase() + '…'" />
+  } @else if (view.error()) {
+    <app-error-state [message]="view.error()!" (retry)="view.reload()" />
+  } @else if (view.data(); as v) {
+    <div class="info">
+      <div class="status" [class.status--open]="v.availability.open" role="status">
+        <i class="bi" [class.bi-check-circle-fill]="v.availability.open" [class.bi-clock-history]="!v.availability.open"></i>
+        <div>
+          <strong>{{ v.availability.open ? 'Accepting orders' : 'Ordering closed' }} · {{ selectedDay()?.label }}</strong>
+          <p>{{ v.availability.message }}</p>
+        </div>
+      </div>
+      <div class="facts">
+        <div><i class="bi {{ copy().icon }}"></i><small>Serving time</small><strong>{{ v.serveFrom | time12 }} – {{ v.serveTo | time12 }}</strong></div>
+        <div><i class="bi bi-alarm"></i><small>Order cutoff</small><strong>{{ v.availability.cutoffTime | time12 }}</strong></div>
+        <div><i class="bi bi-truck"></i><small>Free delivery</small><strong>Above {{ settings.settings().freeDeliveryAbove | inr }}</strong></div>
+      </div>
+    </div>
+
+    @if (v.note) {
+      <p class="note"><i class="bi bi-megaphone"></i> {{ v.note }}</p>
+    }
+    @if (v.isStandardMenu) {
+      <p class="note note--muted"><i class="bi bi-info-circle"></i> The daily menu for this date hasn't been published yet, so we're showing our standard {{ period() === 'LUNCH' ? 'lunch' : 'dinner' }} menu.</p>
+    }
+
+    @if (!v.foods.length) {
+      <app-empty-state [icon]="copy().icon" [title]="copy().title + ' unavailable on this day'" [message]="v.availability.message">
+        <a [routerLink]="otherPeriod().link" class="btn btn-primary">See {{ otherPeriod().label }} menu</a>
+      </app-empty-state>
+    } @else {
+      <div class="grid results" [class.is-refreshing]="view.loading()">
+        @for (food of v.foods; track food.id) {
+          <app-food-card [food]="food" [special]="specialIds().has(food.id)" [categoryName]="categories.nameOf(food.categoryId)" />
+        }
+      </div>
+    }
+  }
+</div>

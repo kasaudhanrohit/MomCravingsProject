@@ -1,0 +1,75 @@
+<app-page-header title="Contact Us" subtitle="We'd love to hear from you — orders, plans, feedback or a party of fifty." [crumbs]="[{ label: 'Contact' }]" />
+
+<div class="container contact">
+  <aside class="cards">
+    <a class="info card" [href]="settingsService.telHref()"><i class="bi bi-telephone"></i><div><small>Call us</small><strong>{{ settings().contactNumber }}</strong></div></a>
+    <a class="info card" [href]="settingsService.whatsappHref()" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><div><small>WhatsApp</small><strong>{{ settings().whatsappNumber }}</strong></div></a>
+    <a class="info card" [href]="'mailto:' + settings().email"><i class="bi bi-envelope"></i><div><small>Email</small><strong>{{ settings().email }}</strong></div></a>
+    <a class="info card" [href]="settingsService.mapsHref()" target="_blank" rel="noopener">
+      <i class="bi bi-geo-alt"></i><div><small>Kitchen &amp; pickup</small><strong>{{ settings().address }}</strong><span class="text-sm">Open in Google Maps <i class="bi bi-box-arrow-up-right"></i></span></div>
+    </a>
+    <div class="info card"><i class="bi bi-clock"></i><div><small>Meal timings</small><strong>Lunch {{ settingsService.lunchWindow() }}</strong><strong>Dinner {{ settingsService.dinnerWindow() }}</strong></div></div>
+  </aside>
+
+  <section class="card form-card">
+    <h2>Send us a message</h2>
+    @if (reference()) {
+      <div class="success" role="status"><i class="bi bi-check-circle-fill"></i><div><strong>Thank you! Your message has been received.</strong><span>Reference number {{ reference() }}. We usually reply within a few hours.</span></div></div>
+    }
+    @if (error()) {
+      <div class="alert" role="alert"><i class="bi bi-exclamation-circle"></i> {{ error() }}</div>
+    }
+    <form class="form-grid" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label class="label" for="c-name">Full name <span class="req">*</span></label>
+        <input id="c-name" class="input" formControlName="name" autocomplete="name" />
+        @if (invalid('name')) { <span class="field-error">Please enter your name.</span> }
+      </div>
+      <div class="field">
+        <label class="label" for="c-mobile">Mobile number <span class="req">*</span></label>
+        <input id="c-mobile" class="input" formControlName="mobile" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile" />
+        @if (invalid('mobile')) { <span class="field-error">Enter a valid 10-digit Indian mobile number.</span> }
+      </div>
+      <div class="field">
+        <label class="label" for="c-email">Email <span class="req">*</span></label>
+        <input id="c-email" type="email" class="input" formControlName="email" autocomplete="email" />
+        @if (invalid('email')) { <span class="field-error">Enter a valid email address.</span> }
+      </div>
+      <div class="field">
+        <label class="label" for="c-subject">Topic</label>
+        <select id="c-subject" class="select" formControlName="subject">
+          @for (s of subjects; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="field span-2">
+        <label class="label" for="c-message">Message <span class="req">*</span></label>
+        <textarea id="c-message" class="textarea" rows="5" formControlName="message" placeholder="How can we help?"></textarea>
+        <span class="field-hint">{{ form.controls.message.value.length }}/1000</span>
+        @if (invalid('message')) { <span class="field-error">Please write at least 10 characters.</span> }
+      </div>
+      <div class="span-2">
+        <button type="submit" class="btn btn-primary btn-lg" [disabled]="sending()">
+          @if (sending()) { <app-loader [inline]="true" /> Sending… } @else { <i class="bi bi-send"></i> Send message }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card map-card" aria-labelledby="map-title">
+    <header>
+      <div>
+        <h2 id="map-title"><i class="bi bi-geo-alt-fill"></i> Find our kitchen</h2>
+        <p>{{ settings().address }}</p>
+      </div>
+      <div class="map-actions">
+        <a class="btn btn-primary" [href]="settingsService.directionsHref()" target="_blank" rel="noopener"><i class="bi bi-sign-turn-right"></i> Get directions</a>
+        <a class="btn btn-outline" [href]="settingsService.mapsHref()" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Open in Maps</a>
+      </div>
+    </header>
+    <div class="map-frame">
+      <iframe [src]="settingsService.mapEmbedUrl()" [title]="'Map showing ' + settings().businessName + ' kitchen location'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    </div>
+  </section>
+</div>

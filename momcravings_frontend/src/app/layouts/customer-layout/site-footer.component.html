@@ -1,0 +1,51 @@
+<footer class="ftr">
+  <div class="container ftr__grid">
+    <div class="ftr__brand">
+      <app-logo layout="full" [onDark]="true" />
+      <p>Fresh, homestyle Indian meals cooked every day in a home kitchen — delivered to your door or ready for pickup.</p>
+      <div class="ftr__social">
+        <a [href]="settingsService.whatsappHref()" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a>
+        <a [href]="'mailto:' + settings().email" aria-label="Email us"><i class="bi bi-envelope"></i></a>
+        <a [href]="settingsService.telHref()" aria-label="Call us"><i class="bi bi-telephone"></i></a>
+      </div>
+    </div>
+
+    <div>
+      <h4>Explore</h4>
+      <ul>
+        @for (link of exploreLinks; track link.path) {
+          <li><a [routerLink]="link.path">{{ link.label }}</a></li>
+        }
+      </ul>
+    </div>
+
+    <div>
+      <h4>Your Account</h4>
+      <ul>
+        <li><a routerLink="/cart">Cart</a></li>
+        @for (link of accountLinks; track link.path) {
+          <li><a [routerLink]="link.path">{{ link.label }}</a></li>
+        }
+      </ul>
+    </div>
+
+    <div>
+      <h4>Get in Touch</h4>
+      <ul class="ftr__contact">
+        <li><i class="bi bi-geo-alt"></i><span>{{ settings().address }}</span></li>
+        <li><i class="bi bi-telephone"></i><a [href]="settingsService.telHref()">{{ settings().contactNumber }}</a></li>
+        <li><i class="bi bi-envelope"></i><a [href]="'mailto:' + settings().email">{{ settings().email }}</a></li>
+      </ul>
+      <div class="ftr__map">
+        <iframe [src]="settingsService.mapEmbedUrl()" [title]="'Map showing ' + settings().businessName + ' location'" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+      <a class="ftr__directions" [href]="settingsService.directionsHref()" target="_blank" rel="noopener"><i class="bi bi-sign-turn-right"></i> Get directions</a>
+    </div>
+  </div>
+  <div class="ftr__bottom">
+    <div class="container row row--between">
+      <span>© {{ year }} {{ settings().businessName }}. {{ settings().tagline }}</span>
+      <span>Prices inclusive of all taxes · Noida, India</span>
+    </div>
+  </div>
+</footer>

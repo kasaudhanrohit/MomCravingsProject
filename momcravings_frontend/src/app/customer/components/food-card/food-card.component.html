@@ -1,0 +1,49 @@
+@let f = food();
+<article class="fc" [class.fc--off]="!f.available">
+  <a class="fc__media" [routerLink]="['/menu', f.slug]" [attr.aria-label]="'View ' + f.name">
+    <img [src]="f.imageUrl" appImgFallback [alt]="f.name" width="600" height="450" />
+    <div class="fc__tags">
+      @if (special()) {
+        <span class="tag tag--special"><i class="bi bi-stars"></i> Today's special</span>
+      }
+      @if (offPercent()) {
+        <span class="tag tag--off">{{ offPercent() }}% off</span>
+      }
+    </div>
+    @if (!f.available) {
+      <span class="fc__soldout">Sold out</span>
+    }
+  </a>
+
+  <div class="fc__body">
+    <div class="fc__meta">
+      <app-diet-indicator [type]="f.dietType" />
+      @if (categoryName()) {
+        <span>{{ categoryName() }}</span>
+        <span class="dot" aria-hidden="true"></span>
+      }
+      <span>{{ mealLabel() }}</span>
+    </div>
+    <h3 class="fc__title"><a [routerLink]="['/menu', f.slug]">{{ f.name }}</a></h3>
+    <p class="fc__desc">{{ f.description }}</p>
+
+    <div class="fc__foot">
+      <div class="fc__price">
+        <strong>{{ f.price | inr }}</strong>
+        @if (f.mrp && f.mrp > f.price) {
+          <s>{{ f.mrp | inr }}</s>
+        }
+        @if (f.ratingCount) {
+          <span class="fc__rating" [attr.aria-label]="'Rated ' + f.rating + ' out of 5'"><i class="bi bi-star-fill"></i> {{ f.rating }} <small>({{ f.ratingCount }})</small></span>
+        }
+      </div>
+      @if (!f.available) {
+        <button type="button" class="btn btn-light btn-sm" disabled>Unavailable</button>
+      } @else if (inCart() > 0) {
+        <app-quantity-selector size="sm" [min]="0" [max]="maxQty" [label]="f.name" [value]="inCart()" (valueChange)="setQty($event)" />
+      } @else {
+        <button type="button" class="btn btn-primary btn-sm" (click)="add()"><i class="bi bi-plus-lg"></i> Add to cart</button>
+      }
+    </div>
+  </div>
+</article>

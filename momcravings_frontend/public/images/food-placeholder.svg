@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Food image unavailable">
+  <rect width="400" height="300" fill="#FFF7ED"/>
+  <circle cx="200" cy="150" r="78" fill="#FDE6D3"/>
+  <circle cx="200" cy="150" r="58" fill="#fff" stroke="#F3C9A8" stroke-width="4"/>
+  <path d="M168 150h64a32 32 0 0 1-64 0z" fill="#E87936" opacity=".85"/>
+  <circle cx="186" cy="138" r="7" fill="#287A4B" opacity=".8"/>
+  <circle cx="212" cy="134" r="5" fill="#F2A65A"/>
+  <text x="200" y="262" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="16" fill="#A8A29E">MomCravings</text>
+</svg>

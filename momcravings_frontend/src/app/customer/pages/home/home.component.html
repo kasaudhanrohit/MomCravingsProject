@@ -1,0 +1,245 @@
+<section class="hero">
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <div class="hero__tags">
+        <span class="hero__pill">❤️ {{ settings.settings().tagline }}</span>
+        <span class="hero__pill">❤️ A mother's love in every bite ❤️</span>
+      </div>
+      <h1>Homemade Happiness, <span>Delivered Fresh!</span></h1>
+      <p class="hero__sub">Enjoy delicious homemade meals every day. Freshly prepared with love.</p>
+      <div class="hero__ctas">
+        <a routerLink="/menu" class="btn btn-primary btn-lg"><i class="bi bi-bag-heart"></i> Order Now</a>
+        <a routerLink="/subscriptions" class="btn btn-outline btn-lg">Explore Subscription</a>
+      </div>
+      <ul class="hero__facts">
+        <li><i class="bi bi-sun"></i><span><strong>Lunch</strong> {{ settings.lunchWindow() }}</span></li>
+        <li><i class="bi bi-moon-stars"></i><span><strong>Dinner</strong> {{ settings.dinnerWindow() }}</span></li>
+        <li><i class="bi bi-truck"></i><span><strong>Free delivery</strong></span></li>
+        <li><i class="bi bi-alarm"></i><span><strong>Order by</strong> Lunch {{ settings.settings().lunchCutoff | time12 }} · Dinner {{ settings.settings().dinnerCutoff | time12 }}</span></li>
+      </ul>
+    </div>
+    <div class="hero__art">
+      <img src="images/hero-thali.svg" alt="A homemade Indian thali with dal, paneer, sabzi, rice and roti" width="520" height="520" />
+      <div class="hero__float hero__float--a"><i class="bi bi-patch-check-fill"></i> 100% Homemade</div>
+      <div class="hero__float hero__float--b"><i class="bi bi-droplet-half"></i> Less oil, no preservatives</div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured meals -->
+<section class="section" id="featured">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Featured meals</span>
+      <h2>Our most-loved home meals</h2>
+      <p>Cooked fresh every morning, packed with care and delivered hot.</p>
+    </div>
+    @if (featured.loading()) {
+      <app-loader label="Loading featured meals…" />
+    } @else if (featured.error()) {
+      <app-error-state [message]="featured.error()!" (retry)="loadFeatured()" />
+    } @else {
+      <div class="grid grid--4">
+        @for (food of featured.data(); track food.id) {
+          <app-food-card [food]="food" [categoryName]="categories.nameOf(food.categoryId)" />
+        }
+      </div>
+    }
+    <div class="text-center mt-6">
+      <a routerLink="/menu" class="btn btn-outline">View full menu <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+</section>
+
+<!-- Today's special -->
+<section class="section section--cream" id="todays-special">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Today's special menu</span>
+      <h2>What's cooking today</h2>
+      <p>{{ specials.data().note ?? "Chef-mom's picks for today's lunch and dinner." }}</p>
+    </div>
+    @if (specials.loading()) {
+      <app-loader label="Checking today's menu…" />
+    } @else if (specials.error()) {
+      <app-error-state [message]="specials.error()!" (retry)="specials.reload()" />
+    } @else {
+      <div class="specials">
+        @for (block of specialBlocks(); track block.title) {
+          <div class="specials__col">
+            <div class="specials__head">
+              <h3><i class="bi {{ block.icon }}"></i> {{ block.title }} specials</h3>
+              <span class="text-muted text-sm">{{ block.window }}</span>
+            </div>
+            @if (block.items.length) {
+              <div class="specials__grid">
+                @for (food of block.items; track food.id) {
+                  <app-food-card [food]="food" [special]="true" [categoryName]="categories.nameOf(food.categoryId)" />
+                }
+              </div>
+            } @else {
+              <p class="text-muted">No specials announced for today's {{ block.title.toLowerCase() }} yet.</p>
+            }
+            <a [routerLink]="block.link" class="btn btn-ghost btn-sm mt-4">See full {{ block.title.toLowerCase() }} menu <i class="bi bi-arrow-right"></i></a>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Lunch / dinner + categories -->
+<section class="section" id="categories">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Lunch &amp; dinner</span>
+      <h2>Order by meal or by craving</h2>
+    </div>
+    <div class="meals grid grid--2">
+      <a routerLink="/lunch" class="meal meal--lunch">
+        <div>
+          <span class="meal__icon"><i class="bi bi-sun"></i></span>
+          <h3>Lunch Menu</h3>
+          <p>Served {{ settings.lunchWindow() }}. Order by {{ settings.settings().lunchCutoff | time12 }} for same-day lunch.</p>
+          <span class="btn btn-primary btn-sm">Order lunch <i class="bi bi-arrow-right"></i></span>
+        </div>
+        <img src="images/foods/executive-lunch-box.svg" appImgFallback alt="" width="600" height="450" />
+      </a>
+      <a routerLink="/dinner" class="meal meal--dinner">
+        <div>
+          <span class="meal__icon"><i class="bi bi-moon-stars"></i></span>
+          <h3>Dinner Menu</h3>
+          <p>Served {{ settings.dinnerWindow() }}. Order by {{ settings.settings().dinnerCutoff | time12 }} for same-day dinner.</p>
+          <span class="btn btn-accent btn-sm">Order dinner <i class="bi bi-arrow-right"></i></span>
+        </div>
+        <img src="images/foods/special-dinner-box.svg" appImgFallback alt="" width="600" height="450" />
+      </a>
+    </div>
+
+    <div class="cats">
+      @for (cat of categories.active(); track cat.id) {
+        <a class="cat" routerLink="/menu" [queryParams]="{ category: cat.slug }">
+          <img [src]="cat.imageUrl" appImgFallback [alt]="cat.name" width="600" height="450" />
+          <span>{{ cat.name }}</span>
+        </a>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Why choose -->
+<section class="section section--cream" id="why">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Why choose MomCravings</span>
+      <h2>Ghar ka khana, minus the cooking</h2>
+    </div>
+    <div class="grid grid--3">
+      @for (f of whyChoose; track f.title) {
+        <div class="feature card">
+          <span class="feature__icon"><i class="bi {{ f.icon }}"></i></span>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.text }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2>Fresh food in four easy steps</h2>
+    </div>
+    <ol class="steps">
+      @for (s of steps; track s.title; let i = $index) {
+        <li class="step">
+          <span class="step__num">{{ i + 1 }}</span>
+          <span class="step__icon"><i class="bi {{ s.icon }}"></i></span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<!-- Plans -->
+<section class="section section--cream" id="plans">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Tiffin subscriptions</span>
+      <h2>Subscribe &amp; save on every meal</h2>
+      <p>Weekly and monthly plans with free delivery, flexible pauses and a sweet surprise every week.</p>
+    </div>
+    <div class="toggle" role="tablist" aria-label="Plan duration">
+      <button type="button" role="tab" [attr.aria-selected]="planDuration() === 'WEEKLY'" [class.is-active]="planDuration() === 'WEEKLY'" (click)="showPlans('WEEKLY')">Weekly</button>
+      <button type="button" role="tab" [attr.aria-selected]="planDuration() === 'MONTHLY'" [class.is-active]="planDuration() === 'MONTHLY'" (click)="showPlans('MONTHLY')">Monthly <span class="badge badge--success">Save more</span></button>
+    </div>
+    @if (plans.loading()) {
+      <app-loader label="Loading plans…" />
+    } @else if (plans.error()) {
+      <app-error-state [message]="plans.error()!" (retry)="loadPlans()" />
+    } @else {
+      <div class="grid grid--3 plans">
+        @for (plan of plans.data(); track plan.id) {
+          <app-plan-card [plan]="plan" />
+        }
+      </div>
+    }
+    <div class="text-center mt-6">
+      <a routerLink="/subscriptions" class="btn btn-ghost">Compare all plans <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+</section>
+
+<!-- Testimonials -->
+<section class="section" id="testimonials">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Testimonials</span>
+      <h2>Loved by 2,400+ families &amp; professionals</h2>
+    </div>
+    <div class="grid grid--2 quotes">
+      @for (t of testimonials; track t.name) {
+        <figure class="quote card">
+          <div class="quote__stars" [attr.aria-label]="t.rating + ' out of 5 stars'">
+            @for (s of stars(t.rating); track $index) {
+              <i class="bi" [class.bi-star-fill]="s" [class.bi-star]="!s"></i>
+            }
+          </div>
+          <blockquote>“{{ t.quote }}”</blockquote>
+          <figcaption>
+            <span class="quote__avatar">{{ t.initials }}</span>
+            <span><strong>{{ t.name }}</strong><small>{{ t.role }}</small></span>
+          </figcaption>
+        </figure>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section class="section section--cream" id="contact">
+  <div class="container">
+    <div class="contact card">
+      <div class="contact__intro">
+        <span class="eyebrow">Get in touch</span>
+        <h2>Hungry? We're just a call away.</h2>
+        <p>Questions about plans, bulk orders for office parties or special dietary needs — talk to us directly.</p>
+        <div class="row">
+          <a [href]="settings.whatsappHref()" target="_blank" rel="noopener" class="btn btn-accent"><i class="bi bi-whatsapp"></i> WhatsApp us</a>
+          <a routerLink="/contact" class="btn btn-outline">Contact page</a>
+        </div>
+      </div>
+      <ul class="contact__list">
+        <li><i class="bi bi-telephone"></i><div><small>Call</small><a [href]="settings.telHref()">{{ settings.settings().contactNumber }}</a></div></li>
+        <li><i class="bi bi-envelope"></i><div><small>Email</small><a [href]="'mailto:' + settings.settings().email">{{ settings.settings().email }}</a></div></li>
+        <li><i class="bi bi-geo-alt"></i><div><small>Kitchen &amp; pickup</small><span>{{ settings.settings().address }}</span></div></li>
+        <li><i class="bi bi-clock"></i><div><small>Meal timings</small><span>Lunch {{ settings.lunchWindow() }} · Dinner {{ settings.dinnerWindow() }}</span></div></li>
+      </ul>
+    </div>
+  </div>
+</section>

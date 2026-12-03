@@ -1,0 +1,63 @@
+<section class="auth">
+  <div class="auth__card card">
+    <div class="auth__side">
+      <app-logo layout="full" size="lg" />
+      <h2>Welcome back!</h2>
+      <p>Sign in to reorder your favourites, track deliveries and manage your tiffin subscription.</p>
+    </div>
+
+    <form class="auth__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h1>Login</h1>
+      <p class="text-muted">New to MomCravings? <a routerLink="/register">Create an account</a></p>
+
+      @if (errorMessage()) {
+        <div class="auth__alert" role="alert"><i class="bi bi-exclamation-circle"></i> {{ errorMessage() }}</div>
+      }
+
+      <div class="field">
+        <label class="label" for="email">Email address</label>
+        <div class="input-icon">
+          <i class="bi bi-envelope"></i>
+          <input id="email" type="email" class="input" formControlName="email" autocomplete="email" placeholder="you@example.com" />
+        </div>
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="field-error">{{ form.controls.email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}</span>
+        }
+      </div>
+
+      <div class="field">
+        <div class="row row--between">
+          <label class="label" for="password">Password</label>
+          <a routerLink="/forgot-password" class="text-sm">Forgot password?</a>
+        </div>
+        <div class="input-icon pw">
+          <i class="bi bi-lock"></i>
+          <input id="password" [type]="showPassword() ? 'text' : 'password'" class="input" formControlName="password" autocomplete="current-password" placeholder="Your password" />
+          <button type="button" class="pw__toggle" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+            <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="field-error">{{ form.controls.password.hasError('required') ? 'Password is required.' : 'Password must be at least 6 characters.' }}</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="submitting()">
+        @if (submitting()) {
+          <app-loader [inline]="true" /> Signing in…
+        } @else {
+          Login <i class="bi bi-arrow-right"></i>
+        }
+      </button>
+
+      <div class="demo">
+        <span class="demo__title">Demo accounts (mock mode)</span>
+        <div class="demo__list">
+          @for (acc of demoAccounts; track acc.email) {
+            <button type="button" class="btn btn-light btn-sm" (click)="fillDemo(acc)"><i class="bi {{ acc.icon }}"></i> Use {{ acc.label }}</button>
+          }
+        </div>
+      </div>
+    </form>
+  </div>
+</section>

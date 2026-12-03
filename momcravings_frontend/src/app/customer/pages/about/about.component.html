@@ -1,0 +1,59 @@
+<app-page-header title="About Us" [subtitle]="settings().tagline" [crumbs]="[{ label: 'About Us' }]" />
+
+<section class="section">
+  <div class="container story">
+    <div class="story__art">
+      <app-logo layout="full" size="lg" />
+    </div>
+    <div>
+      <span class="eyebrow">Our story</span>
+      <h2>It started with one tiffin for a homesick student</h2>
+      <p>In 2019, Sunita aunty started packing an extra dabba for her son's hostel roommate who missed home food. Within a month she was cooking for twelve students. Today, {{ settings().businessName }} is a small team of home cooks in Noida serving thousands of fresh meals every week.</p>
+      <p>We still cook the way Mom does — small batches, seasonal vegetables from the morning mandi, hand-ground masalas and no shortcuts. The menu changes every day so it never feels like "canteen food".</p>
+      <div class="row mt-4">
+        <a routerLink="/menu" class="btn btn-primary">See today's menu</a>
+        <a routerLink="/subscriptions" class="btn btn-outline">Our tiffin plans</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="container stats__grid">
+    @for (s of stats; track s.label) {
+      <div><strong>{{ s.value }}</strong><span>{{ s.label }}</span></div>
+    }
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">What we stand for</span>
+      <h2>Our values</h2>
+    </div>
+    <div class="grid grid--3">
+      @for (v of values; track v.title) {
+        <div class="value card">
+          <span class="value__icon"><i class="bi {{ v.icon }}"></i></span>
+          <h3>{{ v.title }}</h3>
+          <p>{{ v.text }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section section--cream">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Our promise</span>
+      <h2>Every meal, every day</h2>
+    </div>
+    <ul class="promises">
+      @for (p of promises; track p.title) {
+        <li><i class="bi {{ p.icon }}"></i><div><strong>{{ p.title }}</strong><span>{{ p.text }}</span></div></li>
+      }
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,84 @@
+<app-page-header [title]="heading()" subtitle="Fresh home-style meals cooked every day. Filter by category, diet, meal time or budget." [crumbs]="[{ label: 'Menu' }]" />
+
+<div class="container menu">
+  <div class="toolbar">
+    <div class="input-icon toolbar__search">
+      <i class="bi bi-search"></i>
+      <input type="search" class="input" placeholder="Search dishes or ingredients — try “paneer”" [value]="searchText()" (input)="onSearch($event)" aria-label="Search foods" />
+    </div>
+    <label class="toolbar__sort">
+      <span class="visually-hidden">Sort by</span>
+      <select class="select" [value]="sort()" (change)="onSort($event)">
+        @for (o of sortOptions; track o.id) {
+          <option [value]="o.id">{{ o.label }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" class="btn btn-light toolbar__filters" (click)="filtersOpen.set(!filtersOpen())" [attr.aria-expanded]="filtersOpen()" aria-controls="filters">
+      <i class="bi bi-sliders"></i> Filters @if (activeFilterCount()) { <span class="badge badge--primary">{{ activeFilterCount() }}</span> }
+    </button>
+  </div>
+
+  <div class="chips" role="tablist" aria-label="Categories">
+    <button type="button" class="chip" [class.is-active]="!categorySlug()" (click)="selectCategory('')">All</button>
+    @for (c of categories.active(); track c.id) {
+      <button type="button" class="chip" [class.is-active]="categorySlug() === c.slug" (click)="selectCategory(c.slug)">{{ c.name }}</button>
+    }
+  </div>
+
+  <div class="layout">
+    <aside id="filters" class="filters card" [class.is-open]="filtersOpen()" aria-label="Filters">
+      <div class="filters__head">
+        <h3>Filters</h3>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearFilters()" [disabled]="!activeFilterCount()">Clear all</button>
+      </div>
+
+      <fieldset>
+        <legend>Diet</legend>
+        @for (o of dietOptions; track o.v) {
+          <label class="check"><input type="radio" name="diet" [checked]="diet() === o.v" (change)="diet.set(o.v)" /> {{ o.l }}</label>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>Meal time</legend>
+        @for (o of mealOptions; track o.v) {
+          <label class="check"><input type="radio" name="meal" [checked]="meal() === o.v" (change)="meal.set(o.v)" /> {{ o.l }}</label>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>Price</legend>
+        @for (b of priceBands; track b.id) {
+          <label class="check"><input type="radio" name="price" [checked]="priceBandId() === b.id" (change)="priceBandId.set(b.id)" /> {{ b.label }}</label>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>Availability</legend>
+        <label class="check"><input type="checkbox" [checked]="availableOnly()" (change)="availableOnly.set(!availableOnly())" /> Hide sold-out dishes</label>
+      </fieldset>
+
+      <button type="button" class="btn btn-primary btn-block filters__done" (click)="filtersOpen.set(false)">Show results</button>
+    </aside>
+
+    <section class="results" aria-live="polite">
+      @if (results.loading()) {
+        <app-loader label="Finding delicious food…" />
+      } @else if (results.error()) {
+        <app-error-state [message]="results.error()!" (retry)="results.reload()" />
+      } @else if (!results.data().length) {
+        <app-empty-state icon="bi-search" title="No dishes match your filters" message="Try a different search or clear some filters.">
+          <button type="button" class="btn btn-primary" (click)="clearFilters()">Clear filters</button>
+        </app-empty-state>
+      } @else {
+        <p class="results__count">{{ results.data().length }} {{ results.data().length === 1 ? 'dish' : 'dishes' }}</p>
+        <div class="grid results__grid">
+          @for (food of results.data(); track food.id) {
+            <app-food-card [food]="food" [categoryName]="categories.nameOf(food.categoryId)" />
+          }
+        </div>
+      }
+    </section>
+  </div>
+</div>

@@ -1,0 +1,34 @@
+/**
+ * REST endpoint paths relative to environment.apiBaseUrl.
+ * Used by the HTTP service implementations; the contract is documented in docs/API_CONTRACT.md.
+ */
+export const API = {
+  auth: {
+    login: '/auth/login',
+    register: '/auth/register',
+    forgotPassword: '/auth/forgot-password',
+    me: '/auth/me',
+    logout: '/auth/logout',
+  },
+  users: {
+    profile: '/users/me',
+    password: '/users/me/password',
+    addresses: '/users/me/addresses',
+  },
+  settings: '/settings',
+  categories: '/categories',
+  foods: '/foods',
+  menus: '/menus',
+  orders: '/orders',
+  myOrders: '/orders/my',
+  payments: '/payments',
+  plans: '/subscription-plans',
+  subscriptions: '/subscriptions',
+  mySubscriptions: '/subscriptions/my',
+  coupons: '/coupons',
+  customers: '/admin/customers',
+  delivery: '/admin/delivery',
+  dashboard: '/admin/dashboard',
+  reports: '/admin/reports',
+  contact: '/contact-messages',
+} as const;

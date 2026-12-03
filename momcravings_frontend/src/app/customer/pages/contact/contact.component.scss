@@ -1,0 +1,30 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.contact { display: grid; gap: 24px; padding-block: 32px 64px; align-items: start; @include up($bp-lg) { grid-template-columns: 360px 1fr; } }
+.cards { display: grid; gap: 12px; }
+.info {
+  display: flex; gap: 14px; padding: 16px; color: var(--mc-text); text-decoration: none !important;
+  > .bi { width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: var(--mc-primary-soft); color: var(--mc-primary-dark); font-size: 1.1rem; }
+  div { display: flex; flex-direction: column; min-width: 0; }
+  small { color: var(--mc-muted); font-size: 0.78rem; }
+  strong { font-size: 0.92rem; overflow-wrap: anywhere; }
+  span { color: var(--mc-primary-dark); margin-top: 4px; }
+}
+a.info:hover { border-color: var(--mc-primary); }
+.form-card { padding: 24px; @include up($bp-md) { padding: 32px; } h2 { font-size: 1.3rem; } }
+.success { display: flex; gap: 12px; padding: 14px; border-radius: var(--mc-radius-md); background: var(--mc-accent-soft); margin-bottom: 18px;
+  .bi { color: var(--mc-accent); font-size: 1.3rem; } div { display: flex; flex-direction: column; font-size: 0.9rem; }
+}
+.alert { display: flex; gap: 8px; padding: 12px 14px; border-radius: var(--mc-radius-md); background: var(--mc-danger-soft); color: var(--mc-danger); margin-bottom: 18px; }
+.map-card {
+  padding: 20px; @include up($bp-lg) { grid-column: 1 / -1; padding: 24px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  h2 { font-size: 1.3rem; margin: 0 0 4px; .bi { color: var(--mc-primary); } }
+  p { margin: 0; color: var(--mc-muted); font-size: 0.92rem; }
+}
+.map-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.map-frame {
+  position: relative; height: 320px; @include up($bp-lg) { height: 420px; } border-radius: var(--mc-radius-md); overflow: hidden; background: var(--mc-cream);
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+}
