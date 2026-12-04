@@ -59,14 +59,6 @@ What crawlers receive:
 | `API_ORIGIN` | `http://localhost:8080` | Origin for a relative `apiBaseUrl` when building the sitemap from the real API |
 | `TZ` | `Asia/Kolkata` (default) | Timezone used for "today's" menus |
 
-### Deploying to Vercel
-
-`momcravings_frontend/vercel.json` serves `dist/momcravings_frontend/browser` from the CDN and rewrites every other request to the `api/ssr.mjs` function, which runs the Angular SSR server (`src/server.ts`).
-
-- In Vercel project settings, set **Root Directory** to `momcravings_frontend`. Don't override Build or Output settings in the dashboard: `vercel.json` defines them.
-- Production host `mom-cravings-project.vercel.app` is allowed in `angular.json`. To SSR preview deployments too, add the Vercel environment variable `NG_ALLOWED_HOSTS=mom-cravings-project.vercel.app,<preview-host>`. Without it, preview URLs return 400.
-- Don't add an SPA rewrite to `/index.html`. An SSR build has no `index.html`, so that rewrite breaks every page.
-
 Also set `siteUrl` in `src/environments/environment.ts` so canonical URLs never depend on the request host. Once set, `/about` and `/contact` can be switched to `RenderMode.Prerender`.
 
 SSR rules for contributors: don't touch `window`, `document`, or `localStorage` directly. Use `inject(DOCUMENT)` and `StorageService`, and keep browser-only work in event handlers or `afterNextRender`.
