@@ -8,5 +8,5 @@ export const environment: AppEnvironment = {
   useMockApi: true,
   mockLatencyMs: 250,
   storagePrefix: 'mc',
-  siteUrl: 'https://momcravings.vercel.app/',
+  siteUrl: 'https://mom-cravings-project.vercel.app/',
 };
