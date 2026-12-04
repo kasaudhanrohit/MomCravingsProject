@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
 import { HOW_IT_WORKS, TESTIMONIALS, WHY_CHOOSE } from '../../../core/data/site-content';
-import { FoodItem, PlanDuration, SubscriptionPlan } from '../../../core/models';
+import { BusinessSettings, FoodItem, PlanDuration, SubscriptionPlan } from '../../../core/models';
+import { DEFAULT_SEO_IMAGE, SeoService } from '../../../core/services/seo.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { FoodService } from '../../../core/services/food.service';
 import { MenuService, TodaySpecials } from '../../../core/services/menu.service';
@@ -16,6 +17,10 @@ import { ImgFallbackDirective } from '../../../shared/directives/img-fallback.di
 import { FoodCardComponent } from '../../components/food-card/food-card.component';
 import { PlanCardComponent } from '../../components/plan-card/plan-card.component';
 
+const DAY_NAMES: Record<string, string> = {
+  MON: 'Monday', TUE: 'Tuesday', WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday', SUN: 'Sunday',
+};
+
 @Component({
   selector: 'app-home',
   imports: [RouterLink, FoodCardComponent, PlanCardComponent, LoaderComponent, ErrorStateComponent, ImgFallbackDirective, Time12Pipe],
@@ -28,6 +33,7 @@ export class HomeComponent {
   private readonly foods = inject(FoodService);
   private readonly menus = inject(MenuService);
   private readonly subscriptions = inject(SubscriptionService);
+  private readonly seo = inject(SeoService);
 
   protected readonly whyChoose = WHY_CHOOSE;
   protected readonly steps = HOW_IT_WORKS;
@@ -47,6 +53,37 @@ export class HomeComponent {
     this.loadFeatured();
     this.specials.load(() => this.menus.todaySpecials());
     this.loadPlans();
+    // Runs after the router's title strategy has reset the page's structured data.
+    effect(() => {
+      const s = this.settings.settings();
+      untracked(() => this.applyStructuredData(s));
+    });
+  }
+
+  /** Local-business data so search engines can show address, phone and hours. */
+  private applyStructuredData(s: BusinessSettings): void {
+    const seo = this.seo;
+    const days = s.workingDays.map((d) => DAY_NAMES[d]).filter(Boolean);
+    seo.setJsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'Restaurant',
+      name: s.businessName,
+      slogan: s.tagline,
+      url: seo.absoluteUrl('/'),
+      logo: seo.absoluteUrl(s.logoUrl),
+      image: seo.absoluteUrl(DEFAULT_SEO_IMAGE),
+      telephone: s.contactNumber,
+      email: s.email,
+      servesCuisine: ['Indian', 'North Indian', 'Home-style'],
+      priceRange: '₹₹',
+      hasMenu: seo.absoluteUrl('/menu'),
+      acceptsReservations: false,
+      address: { '@type': 'PostalAddress', streetAddress: s.address, addressCountry: 'IN' },
+      openingHoursSpecification: [
+        { '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: s.lunchFrom, closes: s.lunchTo },
+        { '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: s.dinnerFrom, closes: s.dinnerTo },
+      ],
+    });
   }
 
   loadFeatured(): void {

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, RESPONSE_INIT, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EmptyStateComponent } from './empty-state.component';
 
@@ -14,4 +14,12 @@ import { EmptyStateComponent } from './empty-state.component';
     </div>
   `,
 })
-export class NotFoundComponent {}
+export class NotFoundComponent {
+  constructor() {
+    // Send a real 404 status during SSR so search engines drop the URL (no "soft 404").
+    const response = inject(RESPONSE_INIT, { optional: true });
+    if (response) {
+      response.status = 404;
+    }
+  }
+}

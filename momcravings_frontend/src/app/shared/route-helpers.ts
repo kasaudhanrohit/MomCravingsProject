@@ -11,7 +11,8 @@ export function plannedRoute(path: string, heading: string, phase: string, optio
   return {
     path,
     title: heading,
-    data: { heading, phase, back },
+    // Placeholder screens are kept out of search results until the real page ships.
+    data: { heading, phase, back, noindex: true },
     loadComponent: () => import('./components/coming-soon.component').then((m) => m.ComingSoonComponent),
     ...route,
   };

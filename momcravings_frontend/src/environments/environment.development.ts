@@ -7,4 +7,5 @@ export const environment: AppEnvironment = {
   useMockApi: true,
   mockLatencyMs: 400,
   storagePrefix: 'mc',
+  siteUrl: '',
 };

@@ -4,6 +4,14 @@ import { ApiError } from '../../models';
 import { isApiError } from '../../utils';
 import { StorageService } from '../../services/storage.service';
 
+/** Zero until the app is hydrated (and always on the server); see enableMockLatency(). */
+let latencyMs = 0;
+
+/** Turn on the artificial demo latency. Called in the browser once the app is stable. */
+export function enableMockLatency(): void {
+  latencyMs = environment.mockLatencyMs;
+}
+
 /**
  * Run `work` lazily on subscribe and emit its (deep-cloned) result after the configured
  * mock latency. Thrown ApiErrors are re-emitted as Observable errors, mirroring how the
@@ -13,12 +21,12 @@ export function mockCall<T>(work: () => T): Observable<T> {
   return defer(() => {
     try {
       const result = structuredClone(work());
-      return of(result).pipe(delay(environment.mockLatencyMs));
+      return latencyMs ? of(result).pipe(delay(latencyMs)) : of(result);
     } catch (error) {
       const apiError: ApiError = isApiError(error)
         ? error
         : { status: 500, title: 'Mock error', detail: error instanceof Error ? error.message : String(error) };
-      return timer(environment.mockLatencyMs).pipe(mergeMap(() => throwError(() => apiError)));
+      return latencyMs ? timer(latencyMs).pipe(mergeMap(() => throwError(() => apiError))) : throwError(() => apiError);
     }
   });
 }

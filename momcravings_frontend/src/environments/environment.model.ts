@@ -9,4 +9,10 @@ export interface AppEnvironment {
   mockLatencyMs: number;
   /** Prefix for every localStorage key written by the app. */
   storagePrefix: string;
+  /**
+   * Public origin + base path of the site, e.g. `https://momcravings.in/` (used for canonical,
+   * Open Graph and sitemap URLs). Leave empty to use the request URL; set it for production so
+   * build-time prerendered pages get the right absolute URLs.
+   */
+  siteUrl: string;
 }

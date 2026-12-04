@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { SEED_VERSION, STORAGE_KEYS } from '../../constants';
 import { StorageService } from '../../services/storage.service';
 
@@ -6,6 +6,7 @@ import { StorageService } from '../../services/storage.service';
 @Injectable({ providedIn: 'root' })
 export class MockDbService {
   private readonly storage = inject(StorageService);
+  private readonly doc = inject(DOCUMENT);
 
   /** Clear stored demo data if it was created by an older seed version. */
   ensureSeedVersion(): void {
@@ -18,6 +19,6 @@ export class MockDbService {
   /** Wipe all demo data, session and cart; the page reload re-seeds everything. */
   resetAll(): void {
     this.storage.removeWhere('');
-    window.location.assign('/');
+    this.doc.location.assign(this.doc.baseURI);
   }
 }

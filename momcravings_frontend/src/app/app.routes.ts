@@ -16,6 +16,7 @@ export const routes: Routes = [
       {
         path: '**',
         title: 'Page not found',
+        data: { noindex: true },
         loadComponent: () => import('./shared/components/not-found.component').then((m) => m.NotFoundComponent),
       },
     ],

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -18,6 +18,7 @@ import { LogoComponent } from '../../shared/components/logo.component';
 export class SiteHeaderComponent {
   protected readonly auth = inject(AuthService);
   protected readonly cart = inject(CartService);
+  private readonly doc = inject(DOCUMENT);
   protected readonly nav = CUSTOMER_NAV;
   protected readonly accountNav = ACCOUNT_NAV;
 
@@ -45,13 +46,13 @@ export class SiteHeaderComponent {
 
   toggleDrawer(): void {
     this.drawerOpen.update((v) => !v);
-    document.body.style.overflow = this.drawerOpen() ? 'hidden' : '';
+    this.doc.body.style.overflow = this.drawerOpen() ? 'hidden' : '';
   }
 
   closeAll(): void {
     this.drawerOpen.set(false);
     this.accountOpen.set(false);
-    document.body.style.overflow = '';
+    this.doc.body.style.overflow = '';
   }
 
   logout(): void {
