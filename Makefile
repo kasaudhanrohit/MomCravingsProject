@@ -3,12 +3,13 @@
 -include ../../../.cav.build
 
 FRONTEND      = momcravings_frontend
-DATACOPYPATH  = $(FRONTEND)/dist/momcravings_frontend/browser
+# SSR build output: browser/ (static assets) + server/ (Node.js renderer). Both are released.
+DATACOPYPATH  = $(FRONTEND)/dist/momcravings_frontend
 BASE_HREF    ?= /MomCravings/
 CUR_EXPORT_DIR = $(if $(__web_dir),$(__web_dir)/export,./export)
 EXPORT_WEB    = $(CUR_EXPORT_DIR)/gui/MomCravings
 
-.PHONY: all dev install build build-dev release start clean
+.PHONY: all dev install build build-dev release start serve clean
 
 all: build release
 dev: build-dev release
@@ -28,9 +29,14 @@ release:
 	mkdir -p $(EXPORT_WEB)
 	cp -r $(DATACOPYPATH)/* $(EXPORT_WEB)
 
-# Local development server on http://localhost:4300
+# Local development server (with SSR) on http://localhost:4300
 start:
 	cd $(FRONTEND); npx ng serve
+
+# Run the released SSR server. Production needs NG_ALLOWED_HOSTS (and ideally SITE_URL), e.g.
+#   NG_ALLOWED_HOSTS=momcravings.in SITE_URL=https://momcravings.in/MomCravings/ make serve
+serve:
+	node $(EXPORT_WEB)/server/server.mjs
 
 clean:
 	rm -rf $(FRONTEND)/dist $(FRONTEND)/.angular ./export
