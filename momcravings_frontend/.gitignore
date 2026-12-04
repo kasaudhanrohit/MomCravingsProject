@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# No lockfile by choice: Vercel runs `npm install` (see vercel.json)
+package-lock.json
