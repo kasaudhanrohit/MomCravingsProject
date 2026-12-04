@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Lockfile is not committed (dependencies resolve on each install)
+package-lock.json
