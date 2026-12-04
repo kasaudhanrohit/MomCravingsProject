@@ -38,6 +38,9 @@ export class SeoService {
     this.setProperty('og:type', tags.type ?? 'website');
     this.setProperty('og:url', url);
     this.setProperty('og:image', image);
+    this.setProperty('og:image:alt', tags.title);
+    this.setProperty('og:site_name', 'MomCravings');
+    this.setProperty('og:locale', 'en_IN');
     this.setName('twitter:card', 'summary_large_image');
     this.setName('twitter:title', tags.title);
     this.setName('twitter:description', tags.description);

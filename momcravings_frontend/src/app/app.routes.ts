@@ -16,7 +16,7 @@ export const routes: Routes = [
       {
         path: '**',
         title: 'Page not found',
-        data: { noindex: true },
+        data: { noindex: true, description: "The page you're looking for isn't on our menu. Browse MomCravings' homemade thalis, lunch boxes and dinner boxes." },
         loadComponent: () => import('./shared/components/not-found.component').then((m) => m.NotFoundComponent),
       },
     ],
