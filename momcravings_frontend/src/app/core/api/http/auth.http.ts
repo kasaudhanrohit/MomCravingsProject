@@ -14,6 +14,7 @@ import {
   User,
 } from '../../models';
 import { AuthApi } from '../auth.api';
+import { backgroundRequest } from './http-context';
 
 /** Spring Boot implementation. Active only when environment.useMockApi is false. */
 @Injectable()
@@ -31,6 +32,10 @@ export class HttpAuthApi extends AuthApi {
 
   forgotPassword(request: ForgotPasswordRequest): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(this.base + API.auth.forgotPassword, request);
+  }
+
+  me(_userId: string): Observable<User> {
+    return this.http.get<User>(this.base + API.auth.me, { context: backgroundRequest() });
   }
 
   updateProfile(_userId: string, request: UpdateProfileRequest): Observable<User> {

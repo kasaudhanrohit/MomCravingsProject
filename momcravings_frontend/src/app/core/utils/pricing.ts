@@ -23,7 +23,8 @@ export function evaluateCoupon(coupon: Coupon | undefined, subtotal: number, tod
     };
   }
   let discount = coupon.discountType === 'FLAT' ? coupon.value : Math.round((subtotal * coupon.value) / 100);
-  if (coupon.maxDiscount !== undefined) {
+  // `!= null`, not `!== undefined`: a JSON null from the API would otherwise cap the discount at ₹0.
+  if (coupon.maxDiscount != null) {
     discount = Math.min(discount, coupon.maxDiscount);
   }
   discount = Math.min(discount, subtotal);

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { SubscriptionApi } from '../api/subscription.api';
-import { PlanDuration, PlanMealType, SubscriptionPlan } from '../models';
+import { PlanDuration, PlanMealType, SubscriptionPlan, SubscriptionPlanUpsertRequest } from '../models';
 
 export const PLAN_MEAL_LABEL: Record<PlanMealType, string> = {
   LUNCH: 'Lunch',
@@ -18,6 +18,23 @@ export class SubscriptionService {
     return this.api.listPlans().pipe(
       map((plans) => plans.filter((p) => p.active && (!duration || p.duration === duration)).sort((a, b) => a.price - b.price)),
     );
+  }
+
+  /** Admin: every plan, inactive ones included. */
+  allPlans(): Observable<SubscriptionPlan[]> {
+    return this.api.listPlans();
+  }
+
+  createPlan(request: SubscriptionPlanUpsertRequest): Observable<SubscriptionPlan> {
+    return this.api.createPlan(request);
+  }
+
+  updatePlan(id: string, request: SubscriptionPlanUpsertRequest): Observable<SubscriptionPlan> {
+    return this.api.updatePlan(id, request);
+  }
+
+  deletePlan(id: string): Observable<void> {
+    return this.api.deletePlan(id);
   }
 
   perMealPrice(plan: SubscriptionPlan): number {

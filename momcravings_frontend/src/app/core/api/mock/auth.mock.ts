@@ -71,6 +71,19 @@ export class MockAuthApi extends AuthApi {
     }));
   }
 
+  me(userId: string): Observable<User> {
+    return mockCall(() => {
+      const user = this.users.find(userId);
+      if (!user) {
+        throw apiError(401, 'Please sign in again.', 'Unauthorized');
+      }
+      if (user.status === 'BLOCKED') {
+        throw apiError(403, 'Your account has been blocked. Please contact support.', 'Account blocked');
+      }
+      return user;
+    });
+  }
+
   updateProfile(userId: string, request: UpdateProfileRequest): Observable<User> {
     return mockCall(() => {
       const clash = this.users.all().find((u) => u.mobile === request.mobile && u.id !== userId);

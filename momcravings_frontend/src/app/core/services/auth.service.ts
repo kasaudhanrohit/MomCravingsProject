@@ -5,6 +5,7 @@ import { AuthApi } from '../api/auth.api';
 import { STORAGE_KEYS } from '../constants';
 import {
   Address,
+  ApiError,
   AuthResponse,
   ChangePasswordRequest,
   LoginRequest,
@@ -79,6 +80,35 @@ export class AuthService {
 
   deleteAddress(addressId: string): Observable<User> {
     return this.api.deleteAddress(this.requireUser().id, addressId).pipe(tap((u) => this.replaceUser(u)));
+  }
+
+  /**
+   * Re-reads the saved user from the API so profile edits, role changes and blocked accounts made
+   * elsewhere take effect. Runs in the background: if the token is rejected (401) or the account is
+   * blocked (403) the user is signed out; any other failure (offline, API waking up) keeps the session.
+   */
+  revalidate(): void {
+    const user = this.currentUser();
+    if (!user || !this.token()) {
+      return;
+    }
+    this.api.me(user.id).subscribe({
+      next: (fresh) => {
+        this.replaceUser(fresh);
+        if (fresh.role !== 'ADMIN' && this.router.url.startsWith('/admin')) {
+          void this.router.navigateByUrl('/');
+        }
+      },
+      error: (e: ApiError) => {
+        if (e.status === 401 || e.status === 403) {
+          const url = this.router.url;
+          this.logout(false);
+          if (url.startsWith('/admin')) {
+            void this.router.navigate(['/login'], { queryParams: { returnUrl: url } });
+          }
+        }
+      },
+    });
   }
 
   /** Where to send a user right after login, honouring a saved return URL. */

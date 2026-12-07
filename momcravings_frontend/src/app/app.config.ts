@@ -21,6 +21,7 @@ import { authTokenInterceptor } from './core/interceptors/auth-token.interceptor
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { serverUrlInterceptor } from './core/interceptors/server-url.interceptor';
 import { PageTitleStrategy } from './core/services/page-title.strategy';
+import { AuthService } from './core/services/auth.service';
 import { SettingsService } from './core/services/settings.service';
 import { environment } from '../environments/environment';
 
@@ -49,6 +50,10 @@ export const appConfig: ApplicationConfig = {
         if (isPlatformBrowser(inject(PLATFORM_ID))) {
           void inject(ApplicationRef).whenStable().then(enableMockLatency);
         }
+      }
+      if (isPlatformBrowser(inject(PLATFORM_ID))) {
+        // Not awaited: a sleeping API must not hold up the first render.
+        inject(AuthService).revalidate();
       }
       return firstValueFrom(inject(SettingsService).load());
     }),

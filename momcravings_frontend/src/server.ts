@@ -121,7 +121,8 @@ async function loadFoods(): Promise<FoodItem[]> {
   }
   // A relative apiBaseUrl is resolved against API_ORIGIN (never the client's Host header).
   const apiUrl = new URL(`${environment.apiBaseUrl}/foods`, process.env['API_ORIGIN'] || 'http://localhost:8080');
-  const response = await fetch(apiUrl, { headers: { Accept: 'application/json' } });
+  // A sleeping Render instance can take a minute to wake; fail the sitemap request instead of hanging.
+  const response = await fetch(apiUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20_000) });
   if (!response.ok) {
     throw new Error(`Sitemap: food API returned ${response.status}`);
   }

@@ -50,14 +50,16 @@
         }
       </button>
 
-      <div class="demo">
-        <span class="demo__title">Demo accounts (mock mode)</span>
-        <div class="demo__list">
-          @for (acc of demoAccounts; track acc.email) {
-            <button type="button" class="btn btn-light btn-sm" (click)="fillDemo(acc)"><i class="bi {{ acc.icon }}"></i> Use {{ acc.label }}</button>
-          }
+      @if (showDemoAccounts) {
+        <div class="demo">
+          <span class="demo__title">Demo accounts (mock mode)</span>
+          <div class="demo__list">
+            @for (acc of demoAccounts; track acc.email) {
+              <button type="button" class="btn btn-light btn-sm" (click)="fillDemo(acc)"><i class="bi {{ acc.icon }}"></i> Use {{ acc.label }}</button>
+            }
+          </div>
         </div>
-      </div>
+      }
     </form>
   </div>
 </section>

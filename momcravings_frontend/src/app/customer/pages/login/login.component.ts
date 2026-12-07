@@ -7,6 +7,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { toApiError } from '../../../core/utils';
 import { LoaderComponent } from '../../../shared/components/loader.component';
 import { LogoComponent } from '../../../shared/components/logo.component';
+import { environment } from '../../../../environments/environment';
 
 interface DemoAccount {
   label: string;
@@ -38,7 +39,8 @@ export class LoginComponent {
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
 
-  /** Mock-mode convenience only; listed in README. */
+  /** Mock-mode convenience only; hidden against the real API, where it would advertise credentials. */
+  protected readonly showDemoAccounts = environment.useMockApi;
   protected readonly demoAccounts: DemoAccount[] = [
     { label: 'Customer', email: 'priya@example.com', password: 'Customer@123', icon: 'bi-person' },
     { label: 'Admin', email: 'admin@momcravings.in', password: 'Admin@123', icon: 'bi-shield-lock' },
