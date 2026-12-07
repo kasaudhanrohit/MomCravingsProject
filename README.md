@@ -1,7 +1,7 @@
 # MomCravings — Made with Mom's Love ❤️
 
 Frontend for a homemade food ordering and tiffin subscription business, with a customer website and an admin dashboard.
-It's Angular only: all data comes from mock services persisted in `localStorage`, and the code is structured so a Spring Boot REST API can be dropped in later.
+Data comes from the Spring Boot API in the separate `MomCravingsBanckend` repository (hosted on Render, PostgreSQL on Neon). A `localStorage` mock backend is still available for UI work without the API (`useMockApi: true`).
 
 ```
 MomCravingsProject/
@@ -12,7 +12,7 @@ MomCravingsProject/
 ## Requirements
 
 - Node.js 22.12+ (tested with 22.22) and npm 10+
-- No backend or database
+- The MomCravings API running on http://localhost:8080 (see the backend README), or set `useMockApi: true` in `src/environments/environment.development.ts` to work without it
 
 ## Run locally
 
@@ -79,7 +79,7 @@ SSR rules for contributors: don't touch `window`, `document`, or `localStorage` 
 | Customer | rahul@example.com | Customer@123 |
 | Admin | admin@momcravings.in | Admin@123 |
 
-The login page has one-click buttons that fill in these credentials.
+In mock mode the login page has one-click buttons that fill in these credentials. With the real API they are hidden: the admin account comes from the API's `ADMIN_EMAIL` / `ADMIN_PASSWORD` variables, and the two customers exist only if `SEED_DEMO_CUSTOMERS=true`.
 
 ## Architecture
 
@@ -106,9 +106,11 @@ src/app/
 How data flows: **Component → Domain service (signals, business rules) → `XxxApi` contract → Mock or HTTP implementation**.
 Components never call `HttpClient` directly.
 
-### Switching to the real backend
+### Real backend vs mock
 
-1. Set `useMockApi: false` and `apiBaseUrl` in `src/environments/environment*.ts`.
+Both environments use the real API (`useMockApi: false`): development calls `http://localhost:8080/api/v1`, production calls `https://momcravingsbanckend.onrender.com/api/v1`. If the Render service URL changes, update `apiBaseUrl` in `src/environments/environment.ts` and add the site's origin to the API's `CORS_ALLOWED_ORIGINS`.
+
+1. `useMockApi` and `apiBaseUrl` in `src/environments/environment*.ts` choose the backend.
 2. `provideDataAccess()` then binds every `XxxApi` contract to its `Http*` implementation. No component changes are needed.
 3. `authTokenInterceptor` adds `Authorization: Bearer <token>` to calls to `apiBaseUrl`. `errorInterceptor` turns failures into `ApiError` (ProblemDetail-compatible) and handles 401 and 5xx responses globally.
 
