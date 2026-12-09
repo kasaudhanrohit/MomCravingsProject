@@ -9,10 +9,12 @@ import {
   AuthResponse,
   ChangePasswordRequest,
   LoginRequest,
+  OtpChallenge,
   RegisterRequest,
   UpdateProfileRequest,
   User,
   UserRole,
+  VerifyOtpRequest,
 } from '../models';
 import { StorageService } from './storage.service';
 
@@ -58,8 +60,14 @@ export class AuthService {
     return this.api.login(request).pipe(tap((res) => this.startSession(res)), map((res) => res.user));
   }
 
-  register(request: RegisterRequest): Observable<User> {
-    return this.api.register(request).pipe(tap((res) => this.startSession(res)), map((res) => res.user));
+  /** Registration step 1: emails a one-time code. */
+  requestRegistrationOtp(request: RegisterRequest): Observable<OtpChallenge> {
+    return this.api.requestRegistrationOtp(request);
+  }
+
+  /** Registration step 2: creates the account. Does not sign in: the user logs in afterwards. */
+  verifyRegistrationOtp(request: VerifyOtpRequest): Observable<User> {
+    return this.api.verifyRegistrationOtp(request);
   }
 
   forgotPassword(email: string): Observable<string> {

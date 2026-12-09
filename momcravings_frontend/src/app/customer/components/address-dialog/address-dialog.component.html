@@ -1,0 +1,74 @@
+<app-modal [open]="open()" [title]="address() ? 'Edit address' : 'Add a delivery address'" size="md" [closeOnBackdrop]="false" (closed)="closed.emit()">
+  <form id="address-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (errorMessage()) {
+      <div class="alert" role="alert"><i class="bi bi-exclamation-circle"></i> {{ errorMessage() }}</div>
+    }
+    <div class="form-grid">
+      <div class="field span-2">
+        <span class="label" id="addr-label">Save as</span>
+        <div class="labels" role="group" aria-labelledby="addr-label">
+          @for (l of labels; track l) {
+            <button type="button" class="btn btn-light btn-sm" [class.is-active]="form.controls.label.value === l" [attr.aria-pressed]="form.controls.label.value === l" (click)="form.controls.label.setValue(l)">{{ l }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="field span-2">
+        <label class="label" for="addr-line1">House / flat, building <span class="req">*</span></label>
+        <input id="addr-line1" class="input" formControlName="line1" autocomplete="address-line1" placeholder="e.g. B-204, Shanti Apartments" />
+        @if (form.controls.line1.touched && form.controls.line1.invalid) {
+          <span class="field-error">{{ form.controls.line1.getError('server') ?? 'Enter your house or flat and building.' }}</span>
+        }
+      </div>
+
+      <div class="field span-2">
+        <label class="label" for="addr-line2">Street, sector or area</label>
+        <input id="addr-line2" class="input" formControlName="line2" autocomplete="address-line2" placeholder="e.g. Sector 62" />
+      </div>
+
+      <div class="field span-2">
+        <label class="label" for="addr-landmark">Landmark</label>
+        <input id="addr-landmark" class="input" formControlName="landmark" placeholder="e.g. Opposite the metro station" />
+      </div>
+
+      <div class="field">
+        <label class="label" for="addr-city">City <span class="req">*</span></label>
+        <input id="addr-city" class="input" formControlName="city" autocomplete="address-level2" />
+        @if (form.controls.city.touched && form.controls.city.invalid) {
+          <span class="field-error">City is required.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label class="label" for="addr-state">State <span class="req">*</span></label>
+        <input id="addr-state" class="input" formControlName="state" autocomplete="address-level1" />
+        @if (form.controls.state.touched && form.controls.state.invalid) {
+          <span class="field-error">State is required.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label class="label" for="addr-pincode">Pincode <span class="req">*</span></label>
+        <input id="addr-pincode" class="input" formControlName="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="201301" />
+        @if (form.controls.pincode.touched && form.controls.pincode.invalid) {
+          <span class="field-error">Enter a valid 6-digit pincode.</span>
+        }
+      </div>
+
+      <div class="field span-2">
+        <label class="check"><input type="checkbox" formControlName="isDefault" /> Make this my default address</label>
+      </div>
+    </div>
+  </form>
+
+  <div modal-footer>
+    <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancel</button>
+    <button type="submit" form="address-form" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <app-loader [inline]="true" /> Saving…
+      } @else {
+        Save address
+      }
+    </button>
+  </div>
+</app-modal>

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API } from '../../constants';
-import { BusinessSettings } from '../../models';
+import { BusinessSettings, PickupLocation } from '../../models';
 import { SettingsApi } from '../settings.api';
 
 @Injectable()
@@ -17,5 +17,9 @@ export class HttpSettingsApi extends SettingsApi {
 
   update(settings: BusinessSettings): Observable<BusinessSettings> {
     return this.http.put<BusinessSettings>(this.url, settings);
+  }
+
+  pickupLocations(): Observable<PickupLocation[]> {
+    return this.http.get<PickupLocation[]>(environment.apiBaseUrl + API.pickupLocations);
   }
 }

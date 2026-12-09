@@ -1,0 +1,141 @@
+<app-page-header title="My Profile" [subtitle]="memberSince() ? 'Member since ' + memberSince() : ''" [crumbs]="[{ label: 'Profile' }]">
+  @for (link of accountNav; track link.path) {
+    <a class="btn btn-light btn-sm" [routerLink]="link.path"><i class="bi {{ link.icon }}"></i> {{ link.label }}</a>
+  }
+</app-page-header>
+
+@if (user(); as u) {
+  <div class="container profile">
+    <div class="profile__main">
+      <section class="card card-body" aria-labelledby="details-title">
+        <h2 id="details-title">Personal details</h2>
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate class="form-grid">
+          <div class="field">
+            <label class="label" for="fullName">Full name</label>
+            <input id="fullName" class="input" formControlName="fullName" autocomplete="name" />
+            @let name = profileForm.controls.fullName;
+            @if (name.touched && name.invalid) {
+              <span class="field-error">{{ name.hasError('required') ? 'Name is required.' : 'Enter 2 to 120 characters.' }}</span>
+            }
+          </div>
+          <div class="field">
+            <label class="label" for="mobile">Mobile number</label>
+            <input id="mobile" type="tel" inputmode="numeric" maxlength="10" class="input" formControlName="mobile" autocomplete="tel-national" />
+            @let mobile = profileForm.controls.mobile;
+            @if (mobile.touched && mobile.invalid) {
+              <span class="field-error">{{ mobile.hasError('server') ? 'This number is used by another account.' : 'Enter a valid 10-digit Indian mobile number.' }}</span>
+            }
+          </div>
+          <div class="field span-2">
+            <label class="label" for="email">Email address</label>
+            <input id="email" type="email" class="input" [value]="u.email" disabled />
+            <span class="field-hint">Your email is your login and can't be changed here. Contact us if you need to change it.</span>
+          </div>
+          <div class="span-2 row">
+            <button type="submit" class="btn btn-primary" [disabled]="savingProfile() || profileForm.pristine">
+              @if (savingProfile()) {
+                <app-loader [inline]="true" /> Saving…
+              } @else {
+                Save changes
+              }
+            </button>
+            @if (profileForm.dirty) {
+              <button type="button" class="btn btn-ghost" (click)="resetProfile()">Discard</button>
+            }
+          </div>
+        </form>
+      </section>
+
+      <section class="card card-body" aria-labelledby="password-title">
+        <div class="row row--between">
+          <h2 id="password-title">Change password</h2>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="showPasswords.set(!showPasswords())">
+            <i class="bi" [class.bi-eye]="!showPasswords()" [class.bi-eye-slash]="showPasswords()"></i> {{ showPasswords() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate class="form-grid">
+          <div class="field span-2">
+            <label class="label" for="currentPassword">Current password</label>
+            <input id="currentPassword" [type]="showPasswords() ? 'text' : 'password'" class="input" formControlName="currentPassword" autocomplete="current-password" />
+            @let current = passwordForm.controls.currentPassword;
+            @if (current.touched && current.invalid) {
+              <span class="field-error">{{ current.hasError('server') ? 'Your current password is incorrect.' : 'Enter your current password.' }}</span>
+            }
+          </div>
+          <div class="field">
+            <label class="label" for="newPassword">New password</label>
+            <input id="newPassword" [type]="showPasswords() ? 'text' : 'password'" class="input" formControlName="newPassword" autocomplete="new-password" placeholder="At least {{ passwordMin }} characters" />
+            @let next = passwordForm.controls.newPassword;
+            @if (next.touched && next.invalid) {
+              <span class="field-error">{{ next.hasError('required') ? 'Enter a new password.' : 'Use ' + passwordMin + ' to 72 characters.' }}</span>
+            }
+          </div>
+          <div class="field">
+            <label class="label" for="confirmPassword">Confirm new password</label>
+            <input id="confirmPassword" [type]="showPasswords() ? 'text' : 'password'" class="input" formControlName="confirmPassword" autocomplete="new-password" />
+            @let confirm = passwordForm.controls.confirmPassword;
+            @if (confirm.touched && confirm.invalid) {
+              <span class="field-error">{{ confirm.hasError('mismatch') ? 'Passwords do not match.' : 'Please confirm your new password.' }}</span>
+            }
+          </div>
+          <div class="span-2">
+            <button type="submit" class="btn btn-primary" [disabled]="savingPassword()">
+              @if (savingPassword()) {
+                <app-loader [inline]="true" /> Updating…
+              } @else {
+                Update password
+              }
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section class="card card-body profile__addresses" aria-labelledby="addresses-title">
+      <div class="row row--between">
+        <h2 id="addresses-title">Saved addresses</h2>
+        <button type="button" class="btn btn-outline btn-sm" (click)="addAddress()" [disabled]="u.addresses.length >= maxAddresses">
+          <i class="bi bi-plus-lg"></i> Add address
+        </button>
+      </div>
+      @if (u.addresses.length >= maxAddresses) {
+        <p class="field-hint">You can save up to {{ maxAddresses }} addresses. Delete one to add another.</p>
+      }
+
+      @if (u.addresses.length) {
+        <ul class="addresses">
+          @for (a of u.addresses; track a.id) {
+            <li class="address" [class.address--default]="a.isDefault">
+              <div class="address__head">
+                <strong><i class="bi" [class.bi-house]="a.label === 'Home'" [class.bi-briefcase]="a.label === 'Work'" [class.bi-geo-alt]="a.label !== 'Home' && a.label !== 'Work'"></i> {{ a.label }}</strong>
+                @if (a.isDefault) {
+                  <span class="badge badge--success">Default</span>
+                }
+              </div>
+              <p>
+                {{ a.line1 }}@if (a.line2) {, {{ a.line2 }}}<br />
+                @if (a.landmark) { Near {{ a.landmark }}<br /> }
+                {{ a.city }}, {{ a.state }} – {{ a.pincode }}
+              </p>
+              <div class="address__actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="editAddress(a)" [disabled]="busyAddress() === a.id"><i class="bi bi-pencil"></i> Edit</button>
+                @if (!a.isDefault) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="makeDefault(a)" [disabled]="busyAddress() === a.id"><i class="bi bi-check2-circle"></i> Set as default</button>
+                }
+                <button type="button" class="btn btn-ghost btn-sm text-danger" (click)="deleteAddress(a)" [disabled]="busyAddress() === a.id" [attr.aria-label]="'Delete ' + a.label + ' address'"><i class="bi bi-trash3"></i> Delete</button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="addresses__empty">
+          <i class="bi bi-geo-alt"></i>
+          <p>No saved addresses yet. Add one to check out faster.</p>
+          <button type="button" class="btn btn-primary btn-sm" (click)="addAddress()"><i class="bi bi-plus-lg"></i> Add address</button>
+        </div>
+      }
+    </section>
+  </div>
+
+  <app-address-dialog [open]="dialogOpen()" [address]="editing()" (saved)="onAddressSaved()" (closed)="dialogOpen.set(false)" />
+}

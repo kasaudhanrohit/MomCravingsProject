@@ -34,6 +34,30 @@ export interface AuthResponse {
   user: User;
 }
 
+/** Where a one-time code was sent. Email now; SMS (mobile OTP) is planned. */
+export type OtpChannel = 'EMAIL' | 'SMS';
+
+/** Answer to registration step 1 (POST /auth/register/request-otp). No account exists yet. */
+export interface OtpChallenge {
+  verificationId: string;
+  channel: OtpChannel;
+  /** The email address (or, later, mobile number) the code was sent to. */
+  destination: string;
+  /** Epoch milliseconds when the code stops working. */
+  expiresAt: number;
+  attemptsLeft: number;
+  /** A new code can be requested after this many seconds. */
+  resendAfterSeconds: number;
+  /** Mock backend only: the code, since no email is sent. Never set by the real API. */
+  demoCode?: string;
+}
+
+export interface VerifyOtpRequest {
+  verificationId: string;
+  /** The 6-digit code. */
+  code: string;
+}
+
 export interface ForgotPasswordRequest {
   email: string;
 }

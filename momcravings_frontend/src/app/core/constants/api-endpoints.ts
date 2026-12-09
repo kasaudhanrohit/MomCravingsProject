@@ -5,7 +5,8 @@
 export const API = {
   auth: {
     login: '/auth/login',
-    register: '/auth/register',
+    registerRequestOtp: '/auth/register/request-otp',
+    registerVerifyOtp: '/auth/register/verify-otp',
     forgotPassword: '/auth/forgot-password',
     me: '/auth/me',
     logout: '/auth/logout',
@@ -16,6 +17,7 @@ export const API = {
     addresses: '/users/me/addresses',
   },
   settings: '/settings',
+  pickupLocations: '/settings/pickup-locations',
   categories: '/categories',
   foods: '/foods',
   menus: '/menus',

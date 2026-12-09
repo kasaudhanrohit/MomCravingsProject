@@ -3,7 +3,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { Observable, catchError, of, tap } from 'rxjs';
 import { SettingsApi } from '../api/settings.api';
 import { SEED_SETTINGS } from '../data/settings.data';
-import { BusinessSettings } from '../models';
+import { BusinessSettings, PickupLocation } from '../models';
 import { formatTime } from '../utils';
 
 @Injectable({ providedIn: 'root' })
@@ -37,5 +37,9 @@ export class SettingsService {
 
   update(settings: BusinessSettings): Observable<BusinessSettings> {
     return this.api.update(settings).pipe(tap((s) => this._settings.set(s)));
+  }
+
+  pickupLocations(): Observable<PickupLocation[]> {
+    return this.api.pickupLocations();
   }
 }

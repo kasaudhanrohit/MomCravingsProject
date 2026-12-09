@@ -1,0 +1,251 @@
+@if (placed(); as order) {
+  <!-- Order confirmation -->
+  <div class="container done">
+    <section class="card done__card" role="status">
+      <span class="done__icon"><i class="bi bi-check-lg"></i></span>
+      <h1>Thank you! Your order is placed.</h1>
+      <p class="text-muted">We'll confirm it shortly and start cooking. Keep your order number handy.</p>
+      <div class="done__number">Order number <strong>{{ order.orderNumber }}</strong></div>
+
+      <dl class="done__facts">
+        <div>
+          <dt><i class="bi bi-calendar-event"></i> {{ order.fulfilmentType === 'DELIVERY' ? 'Delivery' : 'Pickup' }}</dt>
+          <dd>{{ longDate(order.scheduledDate) }}, {{ order.slot.label }}</dd>
+        </div>
+        <div>
+          @if (order.deliveryAddress; as a) {
+            <dt><i class="bi bi-geo-alt"></i> Deliver to</dt>
+            <dd>{{ a.line1 }}@if (a.line2) {, {{ a.line2 }}}, {{ a.city }} – {{ a.pincode }}</dd>
+          } @else {
+            <dt><i class="bi bi-shop"></i> Pick up from</dt>
+            <dd>{{ selectedPickup()?.name ?? 'Your chosen pickup point' }}@if (selectedPickup(); as l) {, {{ l.address }}}</dd>
+          }
+        </div>
+        <div>
+          <dt><i class="bi bi-cash-coin"></i> Payment</dt>
+          <dd>Pay {{ order.total | inr }} in cash or UPI {{ order.fulfilmentType === 'DELIVERY' ? 'on delivery' : 'at pickup' }}</dd>
+        </div>
+      </dl>
+
+      <ul class="done__items">
+        @for (i of order.items; track i.foodId) {
+          <li><span>{{ i.name }} × {{ i.quantity }}</span><span>{{ i.lineTotal | inr }}</span></li>
+        }
+        @if (order.discount) {
+          <li class="text-accent"><span>Coupon {{ order.couponCode }}</span><span>− {{ order.discount | inr }}</span></li>
+        }
+        <li><span>Delivery charge</span><span>{{ order.deliveryCharge ? (order.deliveryCharge | inr) : 'FREE' }}</span></li>
+        <li class="done__total"><span>Total</span><span>{{ order.total | inr }}</span></li>
+      </ul>
+
+      <div class="row done__actions">
+        <a routerLink="/my-orders" class="btn btn-primary"><i class="bi bi-bag-check"></i> View my orders</a>
+        <a routerLink="/menu" class="btn btn-outline">Order something else</a>
+      </div>
+    </section>
+  </div>
+} @else {
+  <app-page-header title="Checkout" subtitle="Choose how and when you'd like your meal." [crumbs]="[{ label: 'Cart', link: '/cart' }, { label: 'Checkout' }]" />
+
+  <div class="container checkout">
+    @if (cart.isEmpty()) {
+      <app-empty-state icon="bi-bag" title="Your cart is empty" message="Add a few dishes before checking out.">
+        <a routerLink="/menu" class="btn btn-primary"><i class="bi bi-journal-text"></i> Browse menu</a>
+      </app-empty-state>
+    } @else {
+      <div class="checkout__grid">
+        <div class="checkout__steps">
+          <!-- 1. Delivery or pickup -->
+          <section class="card card-body step" aria-labelledby="step-1">
+            <h2 id="step-1"><span class="step__n">1</span> Delivery or pickup</h2>
+            <div class="toggle" role="radiogroup" aria-label="Delivery or pickup">
+              <button type="button" role="radio" class="toggle__opt" [class.is-active]="fulfilment() === 'DELIVERY'" [attr.aria-checked]="fulfilment() === 'DELIVERY'" (click)="setFulfilment('DELIVERY')">
+                <i class="bi bi-truck"></i>
+                <span><strong>Home delivery</strong><small>{{ settings.settings().deliveryCharge | inr }}, free above {{ settings.settings().freeDeliveryAbove | inr }}</small></span>
+              </button>
+              <button type="button" role="radio" class="toggle__opt" [class.is-active]="fulfilment() === 'PICKUP'" [attr.aria-checked]="fulfilment() === 'PICKUP'" (click)="setFulfilment('PICKUP')">
+                <i class="bi bi-shop"></i>
+                <span><strong>Self pickup</strong><small>No delivery charge</small></span>
+              </button>
+            </div>
+
+            @if (fulfilment() === 'DELIVERY') {
+              <div class="row row--between mt-4">
+                <h3>Deliver to</h3>
+                @if (addresses().length) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="addressDialogOpen.set(true)"><i class="bi bi-plus-lg"></i> New address</button>
+                }
+              </div>
+              @if (addresses().length) {
+                <div class="choices" role="radiogroup" aria-label="Delivery address">
+                  @for (a of addresses(); track a.id) {
+                    <label class="choice" [class.is-active]="addressId() === a.id">
+                      <input type="radio" name="address" [value]="a.id" [checked]="addressId() === a.id" (change)="addressId.set(a.id)" />
+                      <span>
+                        <strong>{{ a.label }} @if (a.isDefault) {<span class="badge badge--success">Default</span>}</strong>
+                        <small>{{ a.line1 }}@if (a.line2) {, {{ a.line2 }}}@if (a.landmark) {, near {{ a.landmark }}}, {{ a.city }} – {{ a.pincode }}</small>
+                      </span>
+                    </label>
+                  }
+                </div>
+              } @else {
+                <div class="blank">
+                  <p>You haven't saved a delivery address yet.</p>
+                  <button type="button" class="btn btn-primary btn-sm" (click)="addressDialogOpen.set(true)"><i class="bi bi-plus-lg"></i> Add delivery address</button>
+                </div>
+              }
+            } @else {
+              <h3 class="mt-4">Pick up from</h3>
+              @if (pickupLocations.loading()) {
+                <app-loader />
+              } @else if (pickupLocations.error()) {
+                <p class="field-error">{{ pickupLocations.error() }} <button type="button" class="btn btn-ghost btn-sm" (click)="pickupLocations.reload()">Retry</button></p>
+              } @else {
+                <div class="choices" role="radiogroup" aria-label="Pickup point">
+                  @for (l of pickupLocations.data(); track l.id) {
+                    <label class="choice" [class.is-active]="pickupId() === l.id">
+                      <input type="radio" name="pickup" [value]="l.id" [checked]="pickupId() === l.id" (change)="pickupId.set(l.id)" />
+                      <span>
+                        <strong>{{ l.name }}</strong>
+                        <small>{{ l.address }}</small>
+                        <small><i class="bi bi-clock"></i> {{ l.timings }}</small>
+                      </span>
+                    </label>
+                  } @empty {
+                    <p class="text-muted">Pickup isn't available right now. Please choose home delivery.</p>
+                  }
+                </div>
+              }
+            }
+          </section>
+
+          <!-- 2. Date and time -->
+          <section class="card card-body step" aria-labelledby="step-2">
+            <h2 id="step-2"><span class="step__n">2</span> {{ fulfilment() === 'DELIVERY' ? 'Delivery' : 'Pickup' }} date and time</h2>
+            @if (mixedMeals()) {
+              <p class="note note--warn" role="alert">
+                <i class="bi bi-exclamation-triangle"></i>
+                Your cart has lunch-only and dinner-only dishes, which can't come in one order. <a routerLink="/cart">Edit your cart</a> and order them separately.
+              </p>
+            }
+            @if (dates().length) {
+              <div class="dates" role="radiogroup" aria-label="Date">
+                @for (d of dates(); track d) {
+                  @let l = dateLabel(d);
+                  <button type="button" role="radio" class="date" [class.is-active]="date() === d" [attr.aria-checked]="date() === d" (click)="selectDate(d)">
+                    <span>{{ l.day }}</span><strong>{{ l.date }}</strong>
+                  </button>
+                }
+              </div>
+
+              <div class="periods" role="radiogroup" aria-label="Meal">
+                @for (o of periodOptions(); track o.period) {
+                  <button type="button" role="radio" class="period" [class.is-active]="period() === o.period" [attr.aria-checked]="period() === o.period" [disabled]="!!o.unavailable" (click)="selectPeriod(o.period)">
+                    <i class="bi" [class.bi-sun]="o.period === 'LUNCH'" [class.bi-moon-stars]="o.period === 'DINNER'"></i>
+                    <span><strong>{{ periodLabel[o.period] }}</strong><small>{{ o.unavailable ?? o.label }}</small></span>
+                  </button>
+                }
+              </div>
+
+              @if (slots().length) {
+                <h3 class="mt-4">Time slot</h3>
+                <div class="slots" role="radiogroup" aria-label="Time slot">
+                  @for (s of slots(); track s.id) {
+                    <button type="button" role="radio" class="slot" [class.is-active]="slotId() === s.id" [attr.aria-checked]="slotId() === s.id" (click)="slotId.set(s.id)">{{ s.label }}</button>
+                  }
+                </div>
+              }
+            } @else {
+              <p class="note note--warn"><i class="bi bi-clock-history"></i> We're not taking orders for the next few days. Please check back soon.</p>
+            }
+          </section>
+
+          <!-- 3. Payment -->
+          <section class="card card-body step" aria-labelledby="step-3">
+            <h2 id="step-3"><span class="step__n">3</span> Payment</h2>
+            <div class="choices" role="radiogroup" aria-label="Payment method">
+              <label class="choice" [class.is-active]="payment() === 'COD'">
+                <input type="radio" name="payment" value="COD" [checked]="payment() === 'COD'" (change)="payment.set('COD')" />
+                <span>
+                  <strong><i class="bi bi-cash-coin"></i> Cash / UPI {{ fulfilment() === 'DELIVERY' ? 'on delivery' : 'at pickup' }}</strong>
+                  <small>Pay when you receive your food.</small>
+                </span>
+              </label>
+              <label class="choice is-disabled">
+                <input type="radio" name="payment" value="ONLINE" disabled />
+                <span>
+                  <strong><i class="bi bi-credit-card"></i> Pay online <span class="badge badge--muted">Coming soon</span></strong>
+                  <small>Cards, UPI and wallets will be available here soon.</small>
+                </span>
+              </label>
+            </div>
+
+            <div class="field mt-4">
+              <label class="label" for="notes">Notes for the kitchen <span class="text-muted">(optional)</span></label>
+              <textarea id="notes" class="textarea" [formControl]="notes" maxlength="300" placeholder="e.g. Less spicy please, ring the bell twice"></textarea>
+              <span class="field-hint">{{ notes.value.length }}/300</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Summary -->
+        <aside class="card card-body summary" aria-labelledby="summary-title">
+          <h2 id="summary-title">Order summary</h2>
+          <ul class="items">
+            @for (i of cart.items(); track i.foodId) {
+              <li>
+                <img [src]="i.imageUrl" appImgFallback [alt]="" width="48" height="36" />
+                <span class="items__name">{{ i.name }} <small>× {{ i.quantity }}</small></span>
+                <span>{{ i.unitPrice * i.quantity | inr }}</span>
+              </li>
+            }
+          </ul>
+          <a routerLink="/cart" class="btn btn-ghost btn-sm"><i class="bi bi-pencil"></i> Edit cart</a>
+
+          @let t = cart.totals();
+          <dl class="bill">
+            <div><dt>Item total</dt><dd>{{ t.subtotal | inr }}</dd></div>
+            @if (t.discount) {
+              <div class="bill__discount"><dt>Coupon {{ cart.coupon()?.code }}</dt><dd>− {{ t.discount | inr }}</dd></div>
+            }
+            <div>
+              <dt>{{ fulfilment() === 'DELIVERY' ? 'Delivery charge' : 'Pickup' }}</dt>
+              <dd>
+                @if (t.deliveryCharge) {
+                  {{ t.deliveryCharge | inr }}
+                } @else {
+                  <span class="text-accent fw-600">FREE</span>
+                }
+              </dd>
+            </div>
+            <div class="bill__total"><dt>To pay</dt><dd>{{ t.total | inr }}</dd></div>
+          </dl>
+
+          @if (cart.coupon() && !cart.couponResult()?.valid) {
+            <p class="note note--warn"><i class="bi bi-exclamation-triangle"></i> {{ cart.couponResult()?.message }} It won't be applied.</p>
+          }
+          @if (errorMessage()) {
+            <p class="note note--error" role="alert"><i class="bi bi-exclamation-circle"></i> {{ errorMessage() }}</p>
+          }
+
+          <button type="button" class="btn btn-primary btn-lg btn-block" [disabled]="!!missing() || placing() || mixedMeals()" (click)="placeOrder()">
+            @if (placing()) {
+              <app-loader [inline]="true" /> Placing order…
+            } @else {
+              Place order · {{ t.total | inr }}
+            }
+          </button>
+          @if (missing(); as m) {
+            <p class="text-sm text-muted text-center mt-2">{{ m }}</p>
+          } @else if (date() && slotId()) {
+            <p class="text-sm text-muted text-center mt-2">
+              {{ fulfilment() === 'DELIVERY' ? 'Delivery' : 'Pickup' }} {{ longDate(date()!) }}
+            </p>
+          }
+        </aside>
+      </div>
+    }
+  </div>
+
+  <app-address-dialog [open]="addressDialogOpen()" (saved)="onAddressSaved($event)" (closed)="addressDialogOpen.set(false)" />
+}

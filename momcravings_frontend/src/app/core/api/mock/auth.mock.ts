@@ -8,9 +8,11 @@ import {
   ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginRequest,
+  OtpChallenge,
   RegisterRequest,
   UpdateProfileRequest,
   User,
+  VerifyOtpRequest,
 } from '../../models';
 import { StorageService } from '../../services/storage.service';
 import { newId } from '../../utils';
@@ -18,11 +20,26 @@ import { AuthApi } from '../auth.api';
 import { MockCollection, MockDocument, apiError, mockCall } from './mock-backend';
 
 const TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
+// Same rules as the API's RegistrationService.
+const OTP_MAX_ATTEMPTS = 3;
+const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_RESEND_MS = 60 * 1000;
+
+interface PendingSignup {
+  id: string;
+  request: RegisterRequest;
+  code: string;
+  attempts: number;
+  createdAt: number;
+  expiresAt: number;
+}
 
 @Injectable()
 export class MockAuthApi extends AuthApi {
   private readonly storage = inject(StorageService);
   private readonly users = new MockCollection<User>(this.storage, STORAGE_KEYS.users, () => SEED_USERS);
+  /** Signups waiting for their code, by email. In memory: a page reload discards them. */
+  private readonly pending = new Map<string, PendingSignup>();
   private readonly passwords = new MockDocument<Record<string, string>>(this.storage, STORAGE_KEYS.passwords, () => SEED_PASSWORDS);
 
   login(request: LoginRequest): Observable<AuthResponse> {
@@ -39,29 +56,80 @@ export class MockAuthApi extends AuthApi {
     });
   }
 
-  register(request: RegisterRequest): Observable<AuthResponse> {
+  requestRegistrationOtp(request: RegisterRequest): Observable<OtpChallenge> {
     return mockCall(() => {
       const email = request.email.trim().toLowerCase();
-      if (this.users.all().some((u) => u.email === email)) {
-        throw apiError(409, 'An account with this email already exists.', 'Registration failed', { email: 'Already registered' });
+      this.requireAvailable(email, request.mobile);
+      const now = Date.now();
+      const previous = this.pending.get(email);
+      if (previous && previous.createdAt + OTP_RESEND_MS > now) {
+        const wait = Math.ceil((previous.createdAt + OTP_RESEND_MS - now) / 1000);
+        throw { ...apiError(429, `A code was just sent to ${email}. You can ask for a new one in ${wait} seconds.`, 'Please wait'), retryAfterSeconds: wait };
       }
-      if (this.users.all().some((u) => u.mobile === request.mobile)) {
-        throw apiError(409, 'An account with this mobile number already exists.', 'Registration failed', { mobile: 'Already registered' });
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+      const entry: PendingSignup = { id: newId('otp-'), request: { ...request, email }, code, attempts: 0, createdAt: now, expiresAt: now + OTP_TTL_MS };
+      this.pending.set(email, entry);
+      return {
+        verificationId: entry.id,
+        channel: 'EMAIL',
+        destination: email,
+        expiresAt: entry.expiresAt,
+        attemptsLeft: OTP_MAX_ATTEMPTS,
+        resendAfterSeconds: OTP_RESEND_MS / 1000,
+        demoCode: code,
+      } satisfies OtpChallenge;
+    });
+  }
+
+  verifyRegistrationOtp(request: VerifyOtpRequest): Observable<User> {
+    return mockCall(() => {
+      const restart = (detail: string) => ({ ...apiError(410, detail, 'Verification failed'), attemptsLeft: 0 });
+      const entry = [...this.pending.values()].find((p) => p.id === request.verificationId);
+      if (!entry) {
+        throw restart('This verification code is no longer valid. Please fill in the form again to get a new code.');
       }
+      if (Date.now() >= entry.expiresAt) {
+        this.pending.delete(entry.request.email);
+        throw restart('Your code has expired. Please fill in the form again to get a new code.');
+      }
+      if (request.code !== entry.code) {
+        entry.attempts++;
+        const left = OTP_MAX_ATTEMPTS - entry.attempts;
+        if (left <= 0) {
+          this.pending.delete(entry.request.email);
+          throw restart(`Incorrect code entered ${OTP_MAX_ATTEMPTS} times. For your security, please fill in the form again to get a new code.`);
+        }
+        throw {
+          ...apiError(400, `That code is incorrect. You have ${left} ${left === 1 ? 'attempt' : 'attempts'} left.`, 'Incorrect code', { code: 'Incorrect code' }),
+          attemptsLeft: left,
+        };
+      }
+      this.pending.delete(entry.request.email);
+      const { fullName, email, mobile, password } = entry.request;
+      this.requireAvailable(email, mobile);
       const user: User = {
         id: newId('u-'),
-        fullName: request.fullName.trim(),
+        fullName: fullName.trim(),
         email,
-        mobile: request.mobile,
+        mobile,
         role: 'CUSTOMER',
         status: 'ACTIVE',
         addresses: [],
         createdAt: new Date().toISOString(),
       };
       this.users.insert(user);
-      this.passwords.write({ [email]: request.password });
-      return this.issueToken(user);
+      this.passwords.write({ [email]: password });
+      return user;
     });
+  }
+
+  private requireAvailable(email: string, mobile: string): void {
+    if (this.users.all().some((u) => u.email === email)) {
+      throw apiError(409, 'An account with this email already exists.', 'Registration failed', { email: 'Already registered' });
+    }
+    if (this.users.all().some((u) => u.mobile === mobile)) {
+      throw apiError(409, 'An account with this mobile number already exists.', 'Registration failed', { mobile: 'Already registered' });
+    }
   }
 
   forgotPassword(request: ForgotPasswordRequest): Observable<{ message: string }> {

@@ -1,0 +1,140 @@
+<section class="auth">
+  <div class="auth__card card">
+    <div class="auth__side">
+      <app-logo layout="full" size="lg" />
+      <h2>Join the family!</h2>
+      <p>Create an account to order fresh homemade meals, save your delivery addresses and check out in seconds.</p>
+    </div>
+
+    @if (step() === 'details') {
+      <form class="auth__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <h1>Create account</h1>
+        <p class="text-muted">Already have an account? <a routerLink="/login" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : {}">Login</a></p>
+
+        @if (errorMessage()) {
+          <div class="auth__alert" role="alert"><i class="bi bi-exclamation-circle"></i> {{ errorMessage() }}</div>
+        }
+
+        <div class="field">
+          <label class="label" for="fullName">Full name</label>
+          <div class="input-icon">
+            <i class="bi bi-person"></i>
+            <input id="fullName" class="input" formControlName="fullName" autocomplete="name" placeholder="Your name" />
+          </div>
+          @let name = form.controls.fullName;
+          @if (name.touched && name.invalid) {
+            <span class="field-error">{{ name.hasError('required') ? 'Name is required.' : name.hasError('server') ? name.getError('server') : 'Enter 2 to 120 characters.' }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label class="label" for="email">Email address</label>
+          <div class="input-icon">
+            <i class="bi bi-envelope"></i>
+            <input id="email" type="email" class="input" formControlName="email" autocomplete="email" placeholder="you@example.com" />
+          </div>
+          @let email = form.controls.email;
+          @if (email.touched && email.invalid) {
+            <span class="field-error">{{ email.hasError('required') ? 'Email is required.' : email.hasError('server') ? 'This email is already registered.' : 'Enter a valid email address.' }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label class="label" for="mobile">Mobile number</label>
+          <div class="input-icon">
+            <i class="bi bi-phone"></i>
+            <input id="mobile" type="tel" inputmode="numeric" maxlength="10" class="input" formControlName="mobile" autocomplete="tel-national" placeholder="10-digit mobile number" />
+          </div>
+          @let mobile = form.controls.mobile;
+          @if (mobile.touched && mobile.invalid) {
+            <span class="field-error">{{ mobile.hasError('required') ? 'Mobile number is required.' : mobile.hasError('server') ? 'This mobile number is already registered.' : 'Enter a valid 10-digit Indian mobile number.' }}</span>
+          } @else {
+            <span class="field-hint">We'll call this number about your deliveries.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label class="label" for="password">Password</label>
+          <div class="input-icon pw">
+            <i class="bi bi-lock"></i>
+            <input id="password" [type]="showPassword() ? 'text' : 'password'" class="input" formControlName="password" autocomplete="new-password" placeholder="At least {{ passwordMin }} characters" />
+            <button type="button" class="pw__toggle" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+              <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
+            </button>
+          </div>
+          @let pw = form.controls.password;
+          @if (pw.touched && pw.invalid) {
+            <span class="field-error">{{ pw.hasError('required') ? 'Password is required.' : 'Use ' + passwordMin + ' to 72 characters.' }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label class="label" for="confirmPassword">Confirm password</label>
+          <div class="input-icon">
+            <i class="bi bi-lock"></i>
+            <input id="confirmPassword" [type]="showPassword() ? 'text' : 'password'" class="input" formControlName="confirmPassword" autocomplete="new-password" placeholder="Type it again" />
+          </div>
+          @let confirm = form.controls.confirmPassword;
+          @if (confirm.touched && confirm.invalid) {
+            <span class="field-error">{{ confirm.hasError('mismatch') ? 'Passwords do not match.' : 'Please confirm your password.' }}</span>
+          }
+        </div>
+
+        <p class="field-hint"><i class="bi bi-shield-check"></i> We'll email you a 6-digit code to confirm it's you.</p>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="submitting()">
+          @if (submitting()) {
+            <app-loader [inline]="true" /> Sending code…
+          } @else {
+            Continue <i class="bi bi-arrow-right"></i>
+          }
+        </button>
+      </form>
+    } @else {
+      <form class="auth__form otp" [formGroup]="otpForm" (ngSubmit)="verify()" novalidate>
+        <span class="otp__icon"><i class="bi bi-envelope-paper"></i></span>
+        <h1>Verify your email</h1>
+        @if (challenge(); as c) {
+          <p class="text-muted">We sent a 6-digit code to <strong>{{ c.destination }}</strong>. <button type="button" class="link" (click)="editDetails()">Change</button></p>
+          @if (c.demoCode) {
+            <div class="otp__demo"><i class="bi bi-info-circle"></i> Demo mode, no email is sent. Your code is <strong>{{ c.demoCode }}</strong>.</div>
+          }
+        }
+
+        @if (otpError()) {
+          <div class="auth__alert" role="alert"><i class="bi bi-exclamation-circle"></i> {{ otpError() }}</div>
+        }
+
+        <div class="field">
+          <label class="label" for="otp">Verification code</label>
+          <input id="otp" class="input otp__input" formControlName="code" (input)="onOtpInput($event)" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" [attr.aria-describedby]="'otp-meta'" [readonly]="expiresIn() === 0" />
+          <div id="otp-meta" class="otp__meta">
+            <span [class.text-danger]="attemptsLeft() === 1">{{ attemptsLeft() }} {{ attemptsLeft() === 1 ? 'attempt' : 'attempts' }} left</span>
+            @if (expiresIn() > 0) {
+              <span>Code expires in {{ countdown(expiresIn()) }}</span>
+            } @else {
+              <span class="text-danger">Code expired. Send a new one.</span>
+            }
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="verifying() || expiresIn() === 0">
+          @if (verifying()) {
+            <app-loader [inline]="true" /> Verifying…
+          } @else {
+            Verify &amp; create account <i class="bi bi-check2-circle"></i>
+          }
+        </button>
+
+        <p class="otp__resend text-sm">
+          Didn't get it? Check your spam folder or
+          @if (resendIn() > 0) {
+            <span class="text-muted">resend in {{ resendIn() }}s</span>
+          } @else {
+            <button type="button" class="link" (click)="resend()" [disabled]="resending()">{{ resending() ? 'sending…' : 'send a new code' }}</button>
+          }
+        </p>
+      </form>
+    }
+  </div>
+</section>

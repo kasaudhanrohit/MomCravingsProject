@@ -9,9 +9,11 @@ import {
   ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginRequest,
+  OtpChallenge,
   RegisterRequest,
   UpdateProfileRequest,
   User,
+  VerifyOtpRequest,
 } from '../../models';
 import { AuthApi } from '../auth.api';
 import { backgroundRequest } from './http-context';
@@ -26,8 +28,12 @@ export class HttpAuthApi extends AuthApi {
     return this.http.post<AuthResponse>(this.base + API.auth.login, request);
   }
 
-  register(request: RegisterRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(this.base + API.auth.register, request);
+  requestRegistrationOtp(request: RegisterRequest): Observable<OtpChallenge> {
+    return this.http.post<OtpChallenge>(this.base + API.auth.registerRequestOtp, request);
+  }
+
+  verifyRegistrationOtp(request: VerifyOtpRequest): Observable<User> {
+    return this.http.post<User>(this.base + API.auth.registerVerifyOtp, request);
   }
 
   forgotPassword(request: ForgotPasswordRequest): Observable<{ message: string }> {

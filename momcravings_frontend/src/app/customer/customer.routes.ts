@@ -62,11 +62,34 @@ export const CUSTOMER_ROUTES: Routes = [
     loadComponent: () => import('./pages/contact/contact.component').then((m) => m.ContactComponent),
   },
 
-  // Phase 3
-  plannedRoute('register', 'Create Account', 'Phase 3', { canActivate: [guestGuard] }),
-  plannedRoute('forgot-password', 'Forgot Password', 'Phase 3', { canActivate: [guestGuard] }),
-  plannedRoute('checkout', 'Checkout', 'Phase 3', { canActivate: [authGuard] }),
-  plannedRoute('profile', 'My Profile', 'Phase 3', { canActivate: [authGuard] }),
+  {
+    path: 'register',
+    title: 'Create Your Account',
+    data: { noindex: true, description: 'Create a MomCravings account to order homemade meals in Noida, save delivery addresses and check out faster.' },
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/register/register.component').then((m) => m.RegisterComponent),
+  },
+  {
+    path: 'forgot-password',
+    title: 'Forgot Password',
+    data: { noindex: true, description: 'Reset the password for your MomCravings account.' },
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/forgot-password/forgot-password.component').then((m) => m.ForgotPasswordComponent),
+  },
+  {
+    path: 'checkout',
+    title: 'Checkout',
+    data: { noindex: true, description: 'Choose delivery or pickup, a time slot and payment for your MomCravings order.' },
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/checkout/checkout.component').then((m) => m.CheckoutComponent),
+  },
+  {
+    path: 'profile',
+    title: 'My Profile',
+    data: { noindex: true, description: 'Manage your MomCravings profile, password and saved delivery addresses.' },
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
+  },
 
   // Phase 4
   plannedRoute('my-orders', 'My Orders', 'Phase 4', { canActivate: [authGuard] }),

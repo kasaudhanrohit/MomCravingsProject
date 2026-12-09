@@ -31,6 +31,10 @@ export interface ApiError {
   title: string;
   detail: string;
   errors?: Record<string, string>;
+  /** OTP verification: wrong codes left before the signup must start again (0 = start again). */
+  attemptsLeft?: number;
+  /** 429 responses: seconds to wait before retrying. */
+  retryAfterSeconds?: number;
 }
 
 export interface Address {

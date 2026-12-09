@@ -12,6 +12,7 @@
   @include up($bp-md) { display: flex; }
 }
 .auth__form { padding: 28px 22px; display: flex; flex-direction: column; gap: 16px; @include up($bp-md) { padding: 40px; } h1 { font-size: 1.8rem; margin: 0; } > p { margin: -8px 0 4px; } }
+.auth__success { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 10px; background: var(--mc-accent-soft); color: var(--mc-accent); font-size: 0.9rem; }
 .auth__alert { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 10px; background: var(--mc-danger-soft); color: var(--mc-danger); font-size: 0.9rem; }
 .pw { .input { padding-right: 44px; } }
 .pw__toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 8px; cursor: pointer; color: var(--mc-muted); .bi { position: static; transform: none; } }

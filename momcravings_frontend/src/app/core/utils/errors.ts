@@ -19,6 +19,8 @@ export function toApiError(error: unknown): ApiError {
         body?.detail ??
         (error.status === 0 ? 'Unable to reach the server. Please check your connection.' : error.message),
       errors: body?.errors,
+      attemptsLeft: body?.attemptsLeft,
+      retryAfterSeconds: body?.retryAfterSeconds,
     };
   }
   return { status: 500, title: 'Unexpected error', detail: error instanceof Error ? error.message : 'Something went wrong.' };

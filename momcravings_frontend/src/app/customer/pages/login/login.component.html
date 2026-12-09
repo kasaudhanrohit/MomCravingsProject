@@ -8,8 +8,11 @@
 
     <form class="auth__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h1>Login</h1>
-      <p class="text-muted">New to MomCravings? <a routerLink="/register">Create an account</a></p>
+      <p class="text-muted">New to MomCravings? <a routerLink="/register" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : {}">Create an account</a></p>
 
+      @if (registered() === 'true' && !errorMessage()) {
+        <div class="auth__success" role="status"><i class="bi bi-check-circle"></i> Your email is verified and your account is ready. Log in with your new password.</div>
+      }
       @if (errorMessage()) {
         <div class="auth__alert" role="alert"><i class="bi bi-exclamation-circle"></i> {{ errorMessage() }}</div>
       }

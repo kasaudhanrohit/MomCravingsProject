@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -22,13 +22,16 @@ interface DemoAccount {
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
   /** Bound from ?returnUrl= via withComponentInputBinding(). */
   readonly returnUrl = input<string | undefined>();
+  /** Set by the registration page (?email=…&registered=true) after the account is verified. */
+  readonly email = input<string | undefined>();
+  readonly registered = input<string | undefined>();
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal('');
@@ -45,6 +48,13 @@ export class LoginComponent {
     { label: 'Customer', email: 'priya@example.com', password: 'Customer@123', icon: 'bi-person' },
     { label: 'Admin', email: 'admin@momcravings.in', password: 'Admin@123', icon: 'bi-shield-lock' },
   ];
+
+  ngOnInit(): void {
+    const email = this.email();
+    if (email) {
+      this.form.controls.email.setValue(email);
+    }
+  }
 
   fillDemo(account: DemoAccount): void {
     this.form.setValue({ email: account.email, password: account.password });
