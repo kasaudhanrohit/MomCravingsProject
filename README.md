@@ -140,10 +140,27 @@ All mock data lives under `localStorage` keys prefixed with `mc.`. To reset it, 
 | --- | --- | --- |
 | 1 | Project setup, architecture, theme, shared components, layouts, routing, mock auth + login | ✅ Done |
 | 2 | Homepage, menu, lunch/dinner, food details, cart, about, contact | ✅ Done |
-| 3 | Checkout, registration, forgot password, profile | ⏳ |
+| 3 | Checkout, registration, forgot password, profile | ✅ Done |
 | 4 | My orders, subscription plans, my subscriptions | ⏳ |
 | 5 | Admin dashboard and all management modules | ⏳ |
 | 6 | Validation, responsiveness and testing pass | ⏳ |
 | 7 | Documentation and REST API contract | ⏳ |
 
 Routes for later phases already exist and show a placeholder page, so no link is dead in the meantime.
+
+### Registration (email OTP)
+
+Registering takes two steps: the details form asks the API to email a 6-digit code (`requestRegistrationOtp`), and the account is created only when the code is entered (`verifyRegistrationOtp`). After 3 wrong codes, or when the 10-minute code expires, the API discards the signup and the form is cleared with the reason. A new code can be requested after 60 seconds. Once verified, the customer is sent to `/login` with the email filled in; registering does not sign them in.
+
+In mock mode no email is sent: the code is shown on the verification screen. With the real API, SMTP must be configured (`MAIL_*` variables, see the API README). Mobile OTP is planned; `OtpChallenge.channel` already allows `SMS`.
+
+### Checkout rules (Phase 3)
+
+`core/utils/ordering.ts` decides what the checkout offers; the API applies the same rules in `OrderingRules.java` and has the final say. Keep the two in step.
+
+- Lunch and dinner windows from the business settings are split into one-hour slots (`LUNCH-12:00`, `DINNER-19:30`, …).
+- Orders can be scheduled for working days, from today up to 6 days ahead. A meal closes at its cut-off time (`lunchCutoff`, `dinnerCutoff`) on that day.
+- Lunch-only dishes can't be ordered for a dinner slot, and the other way round.
+- The API recomputes prices, the coupon discount and the delivery charge from its own data; the cart only sends dish ids and quantities.
+- Only Cash / UPI on delivery (or at pickup) is accepted. "Pay online" is shown as coming soon until a payment gateway is chosen.
+- Forgot password answers the same for every email, but no reset email is sent yet. The page tells customers to contact the kitchen if nothing arrives.
