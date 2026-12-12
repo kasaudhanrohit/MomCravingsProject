@@ -152,7 +152,7 @@ Routes for later phases already exist and show a placeholder page, so no link is
 
 Registering takes two steps: the details form asks the API to email a 6-digit code (`requestRegistrationOtp`), and the account is created only when the code is entered (`verifyRegistrationOtp`). After 3 wrong codes, or when the 10-minute code expires, the API discards the signup and the form is cleared with the reason. A new code can be requested after 60 seconds. Once verified, the customer is sent to `/login` with the email filled in; registering does not sign them in.
 
-In mock mode no email is sent: the code is shown on the verification screen. With the real API, SMTP must be configured (`MAIL_*` variables, see the API README). Mobile OTP is planned; `OtpChallenge.channel` already allows `SMS`.
+In mock mode no email is sent: the code is shown on the verification screen. With the real API, the API sends the code through the MomCravings mailer (Node.js on Vercel, `MAIL_RELAY_URL` / `MAIL_RELAY_SECRET`, see the API README); if email can't be sent the page shows the API's message. Mobile OTP is planned; `OtpChallenge.channel` already allows `SMS`.
 
 ### Checkout rules (Phase 3)
 
