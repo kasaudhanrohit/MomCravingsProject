@@ -85,7 +85,7 @@ import { dateTimeLabel, dayLabel } from '../admin-shared';
             <section class="od__actions">
               <h4>Move order</h4>
               <input class="input" [(ngModel)]="note" maxlength="200" placeholder="Note (optional)" aria-label="Note" />
-              <p class="text-muted text-sm" style="margin: 0">Delivered and Cancelled email the customer the order summary, with this note as the message or reason.</p>
+              <p class="text-muted text-sm" style="margin: 0">{{ o.fulfilmentType === 'DELIVERY' ? 'Delivered and Cancelled email' : 'Cancelled emails' }} the customer the order summary, with this note as the {{ o.fulfilmentType === 'DELIVERY' ? 'message or reason' : 'reason' }}.</p>
               <div class="row">
                 @for (s of next(); track s) {
                   <button
