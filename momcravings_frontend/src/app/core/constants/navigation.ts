@@ -52,6 +52,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Subscriptions', path: '/admin/subscriptions', icon: 'bi-calendar2-check' },
       { label: 'Payments', path: '/admin/payments', icon: 'bi-credit-card' },
       { label: 'Customers', path: '/admin/customers', icon: 'bi-people' },
+      { label: 'Enquiries', path: '/admin/enquiries', icon: 'bi-envelope' },
     ],
   },
   {

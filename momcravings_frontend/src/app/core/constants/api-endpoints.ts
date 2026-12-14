@@ -29,8 +29,7 @@ export const API = {
   mySubscriptions: '/subscriptions/my',
   coupons: '/coupons',
   customers: '/admin/customers',
-  delivery: '/admin/delivery',
-  dashboard: '/admin/dashboard',
-  reports: '/admin/reports',
+  deliveryPersons: '/admin/delivery-persons',
+  adminPickupLocations: '/admin/pickup-locations',
   contact: '/contact-messages',
 } as const;

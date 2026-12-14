@@ -71,3 +71,15 @@ export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
 }
+
+/** A customer as the admin customer list shows it (GET /admin/customers). */
+export interface CustomerSummary {
+  user: User;
+  /** Every order, cancelled ones included. */
+  orders: number;
+  /** Total of the orders that weren't cancelled. */
+  spent: number;
+  lastOrderAt?: IsoDateTime;
+  /** Active or paused subscriptions. */
+  liveSubscriptions: number;
+}

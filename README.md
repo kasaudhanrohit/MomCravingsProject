@@ -118,7 +118,7 @@ Both environments use the real API (`useMockApi: false`): development calls `htt
 
 ### Food illustrations
 
-Dish images are flat SVG illustrations in `momcravings_frontend/public/images/foods/`: `<slug>.svg` for the main image and `<slug>-2.svg` for a close-up. `FoodItem.imageUrl` and `gallery` are plain URLs, so real photos (or admin uploads in Phase 5) can replace them without code changes. Any image that fails to load falls back to `images/food-placeholder.svg`.
+Dish images are flat SVG illustrations in `momcravings_frontend/public/images/foods/`: `<slug>.svg` for the main image and `<slug>-2.svg` for a close-up. `FoodItem.imageUrl` and `gallery` are plain URLs, so real photos (an admin sets the image URL in Admin → Foods) can replace them without code changes. Any image that fails to load falls back to `images/food-placeholder.svg`.
 
 ### Demo coupons
 
@@ -142,11 +142,11 @@ All mock data lives under `localStorage` keys prefixed with `mc.`. To reset it, 
 | 2 | Homepage, menu, lunch/dinner, food details, cart, about, contact | ✅ Done |
 | 3 | Checkout, registration, forgot password, profile | ✅ Done |
 | 4 | My orders, subscription plans, my subscriptions | ✅ Done |
-| 5 | Admin dashboard and all management modules | ⏳ |
+| 5 | Admin dashboard and all management modules | ✅ Done |
 | 6 | Validation, responsiveness and testing pass | ⏳ |
 | 7 | Documentation and REST API contract | ⏳ |
 
-Routes for later phases already exist and show a placeholder page, so no link is dead in the meantime.
+Routes for later phases show a placeholder page, so no link is dead in the meantime.
 
 ### Orders and subscriptions (Phase 4)
 
@@ -161,7 +161,7 @@ Routes for later phases already exist and show a placeholder page, so no link is
 - **Pause** removes the upcoming meals (those still before their cut-off). **Resume** schedules the meals still owed from the next open meal. The "pause up to N days" limits in plan benefits aren't enforced yet.
 - **Cancel** removes the upcoming meals; meals already being prepared are still delivered.
 - Payment is cash / UPI with the first meal (`amountPaid` holds the plan price). Online payment is not available yet.
-- Until delivery tracking arrives in Phase 5, a scheduled meal counts as delivered once its meal window (`lunchTo` / `dinnerTo`) has ended, and an active subscription with no meals left becomes Expired. The API does this whenever subscriptions are read.
+- Subscription meals aren't tracked one by one: a scheduled meal counts as delivered once its meal window (`lunchTo` / `dinnerTo`) has ended, and an active subscription with no meals left becomes Expired. The API does this whenever subscriptions are read.
 
 API endpoints (customer taken from the token):
 
@@ -174,6 +174,47 @@ API endpoints (customer taken from the token):
 | GET | `/subscriptions/my`, `/subscriptions/my/{id}` | Own subscriptions |
 | POST | `/subscriptions/my/{id}/skip` | Skip a meal: `{date, period}` |
 | POST | `/subscriptions/my/{id}/pause`, `/resume`, `/cancel` | Change status |
+
+### Admin (Phase 5)
+
+Sign in as an admin and open `/admin` (mock mode: `admin@momcravings.in` / `Admin@123`). Admin pages are `noindex`. Every screen works against the mock backend and the real API.
+
+| Screen | What it does |
+| --- | --- |
+| Dashboard | Today's orders, revenue and COD still due; 14-day revenue bars; today's orders by status; what to cook per meal; latest orders |
+| Orders | Date range (presets or custom, up to 120 days), status filter, search by order number, name or mobile. The order dialog moves the status, assigns a rider, marks cash collected and shows the history |
+| Foods, Categories, Menus, Coupons | Create, edit and deactivate; menus are edited per day and meal for the next 14 days |
+| Subscriptions | Customer subscriptions (pause, resume, cancel, payment) and subscription plans |
+| Customers | Orders, spend and live subscriptions per customer; block or unblock |
+| Payments | Cash-on-delivery orders and subscriptions, due vs collected |
+| Delivery | The day's deliveries with rider assignment, riders, and pickup points with an "offered" switch |
+| Reports | Daily, weekly, monthly, lunch and dinner sales, subscription revenue and cash/UPI collection for a date range, exported as CSV |
+| Enquiries | Contact-form messages |
+| Settings | Business details, meal windows and cut-offs, delivery charge, free-delivery threshold and minimum order |
+
+Rules (frontend in `core/utils/order-flow.ts`, API in `OrderFlow.java`; keep them in step):
+
+- An order moves forward through Pending → Confirmed → Preparing → Out for delivery (or Ready for pickup) → Delivered and may skip steps. It can be cancelled until it is delivered. Delivered and cancelled orders are final.
+- Payment is cash / UPI on delivery: `paymentStatus` is `COD_PENDING` until the order is marked Delivered (then `COD_COLLECTED`), or until an admin marks it by hand.
+- Only active riders can be assigned, and only to open delivery orders. A rider with open orders can't be deleted.
+- Customers see only the pickup points switched on in settings. A point that orders used can't be deleted.
+- A blocked customer can't sign in, and their current session stops working.
+- The dashboard and reports are computed in the browser from the order and subscription lists (`core/utils/reports.ts`). Revenue leaves out cancelled orders.
+
+Admin API endpoints (ADMIN role):
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/orders?from&to[&status][&search]` | Orders whose meal date is in the range |
+| GET | `/orders/{id}` | One order |
+| PATCH | `/orders/{id}/status` | `{status, note?}` (409 when the move isn't allowed) |
+| PATCH | `/orders/{id}/delivery-person` | `{deliveryPersonId}` or `null` |
+| PATCH | `/orders/{id}/payment`, `/subscriptions/{id}/payment` | `{paymentStatus}` |
+| GET | `/subscriptions[?status]`, `/subscriptions/{id}` | All customers' subscriptions |
+| POST | `/subscriptions/{id}/pause`, `/resume`, `/cancel` | Change status |
+| GET, PATCH | `/admin/customers`, `/admin/customers/{id}/status` | Customer totals; block or unblock |
+| GET, POST, PUT, DELETE | `/admin/delivery-persons[/{id}]` | Riders |
+| GET, POST, PUT, DELETE | `/admin/pickup-locations[/{id}]` | Pickup points |
 
 ### Registration (email OTP)
 

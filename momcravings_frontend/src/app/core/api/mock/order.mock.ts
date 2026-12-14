@@ -2,17 +2,48 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { STORAGE_KEYS } from '../../constants';
 import { SEED_COUPONS } from '../../data/coupons.data';
+import { SEED_DELIVERY_PERSONS } from '../../data/delivery-persons.data';
 import { SEED_FOODS } from '../../data/foods.data';
 import { SEED_PICKUP_LOCATIONS } from '../../data/pickup-locations.data';
 import { SEED_SETTINGS } from '../../data/settings.data';
 import { SEED_USERS } from '../../data/users.data';
-import { BusinessSettings, Coupon, FoodItem, Order, OrderItem, PickupLocation, PlaceOrderRequest, User } from '../../models';
+import {
+  BusinessSettings,
+  CodPaymentStatus,
+  Coupon,
+  DeliveryPerson,
+  FoodItem,
+  Order,
+  OrderItem,
+  OrderQuery,
+  OrderStatus,
+  PickupLocation,
+  PlaceOrderRequest,
+  User,
+} from '../../models';
 import { StorageService } from '../../services/storage.service';
-import { canCancelOrder, closedReason, deliveryChargeFor, evaluateCoupon, findSlot, newId, referenceNumber, servedIn } from '../../utils';
+import {
+  addDays,
+  canCancelOrder,
+  closedReason,
+  deliveryChargeFor,
+  evaluateCoupon,
+  findSlot,
+  isOrderFinished,
+  newId,
+  nextOrderStatuses,
+  parseIsoDate,
+  referenceNumber,
+  servedIn,
+  toIsoDate,
+} from '../../utils';
 import { OrderApi } from '../order.api';
 import { MockCollection, apiError, mockCall } from './mock-backend';
 
 const MAX_QTY = 20;
+// Same limits as the API's admin order list.
+const MAX_RANGE_DAYS = 120;
+const MAX_RESULTS = 2000;
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
 /**
@@ -104,6 +135,7 @@ export class MockOrderApi extends OrderApi {
         scheduledDate: request.scheduledDate,
         slot,
         paymentMethod: request.paymentMethod,
+        paymentStatus: 'COD_PENDING',
         status: 'PENDING',
         history: [{ status: 'PENDING', at: new Date().toISOString(), note: 'Order placed' }],
         notes: request.notes?.trim() || undefined,
@@ -157,6 +189,72 @@ export class MockOrderApi extends OrderApi {
         history: [...order.history, { status: 'CANCELLED', at, note: 'Cancelled by customer' }],
       });
     });
+  }
+
+  list(query: OrderQuery): Observable<Order[]> {
+    return mockCall(() => {
+      if (query.to < query.from || query.to > toIsoDate(addDays(parseIsoDate(query.from), MAX_RANGE_DAYS))) {
+        throw apiError(400, `'to' must be on or after 'from' and at most ${MAX_RANGE_DAYS} days later.`, 'Invalid range');
+      }
+      const term = query.search?.trim().toLowerCase() ?? '';
+      return this.orders
+        .all()
+        .filter((o) => o.scheduledDate >= query.from && o.scheduledDate <= query.to)
+        .sort((a, b) => b.scheduledDate.localeCompare(a.scheduledDate) || b.createdAt.localeCompare(a.createdAt))
+        .slice(0, MAX_RESULTS)
+        .filter((o) => !query.status || o.status === query.status)
+        .filter(
+          (o) => !term || o.orderNumber.toLowerCase().includes(term) || o.customerName.toLowerCase().includes(term) || o.customerMobile.includes(term),
+        );
+    });
+  }
+
+  getById(orderId: string): Observable<Order> {
+    return mockCall(() => this.orders.get(orderId, 'Order'));
+  }
+
+  updateStatus(orderId: string, status: OrderStatus, note?: string): Observable<Order> {
+    return mockCall(() => {
+      const order = this.orders.get(orderId, 'Order');
+      const allowed = nextOrderStatuses(order.fulfilmentType, order.status);
+      if (!allowed.includes(status)) {
+        const label = (s: OrderStatus) => s.toLowerCase().replace(/_/g, ' ');
+        const detail = allowed.length
+          ? `A ${label(order.status)} order can move to: ${allowed.map(label).join(', ')}.`
+          : `This order is already ${label(order.status)}.`;
+        throw apiError(409, detail, 'Status not allowed', { status: 'Not allowed' });
+      }
+      const text = note?.trim() || (status === 'CANCELLED' ? 'Cancelled by the kitchen' : undefined);
+      const collected = status === 'DELIVERED' && order.paymentMethod === 'COD';
+      return this.orders.update(order.id, {
+        status,
+        paymentStatus: collected ? 'COD_COLLECTED' : order.paymentStatus,
+        history: [...order.history, { status, at: new Date().toISOString(), note: text }],
+      });
+    });
+  }
+
+  assignDeliveryPerson(orderId: string, deliveryPersonId: string | null): Observable<Order> {
+    return mockCall(() => {
+      const order = this.orders.get(orderId, 'Order');
+      if (order.fulfilmentType !== 'DELIVERY') {
+        throw apiError(400, "Pickup orders don't need a rider.", 'Not a delivery order');
+      }
+      if (isOrderFinished(order.status)) {
+        throw apiError(409, `This order is already ${order.status.toLowerCase()}.`, 'Order finished');
+      }
+      if (deliveryPersonId) {
+        const riders = this.read<DeliveryPerson[]>(STORAGE_KEYS.deliveryPersons, SEED_DELIVERY_PERSONS);
+        if (!riders.some((r) => r.id === deliveryPersonId && r.active)) {
+          throw apiError(400, 'Please choose one of the active riders.', 'Unknown rider', { deliveryPersonId: 'Unknown rider' });
+        }
+      }
+      return this.orders.update(order.id, { deliveryPersonId: deliveryPersonId || undefined });
+    });
+  }
+
+  setPaymentStatus(orderId: string, paymentStatus: CodPaymentStatus): Observable<Order> {
+    return mockCall(() => this.orders.update(orderId, { paymentStatus }, 'Order'));
   }
 
   /** Someone else's order is reported as not found, like the API. */

@@ -1,6 +1,7 @@
 @use 'sass:color';
 @use 'tokens' as *;
 @use 'mixins' as *;
+@use 'admin';
 
 :root {
   --mc-primary: #{$color-primary};

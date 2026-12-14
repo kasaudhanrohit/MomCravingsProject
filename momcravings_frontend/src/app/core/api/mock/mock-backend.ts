@@ -35,25 +35,27 @@ export function apiError(status: number, detail: string, title = 'Request failed
   return { status, title, detail, errors };
 }
 
-/** A localStorage-backed table of records, seeded on first use. */
+/**
+ * A localStorage-backed table of records, seeded on first use. Rows are read from storage on every call,
+ * so several mock services can share a table (e.g. users: auth, checkout and the admin customer list).
+ */
 export class MockCollection<T extends { id: string }> {
-  private rows: T[];
-
   constructor(
     private readonly storage: StorageService,
     private readonly key: string,
     seed: () => T[],
   ) {
-    this.rows = storage.get<T[]>(key) ?? seed();
-    this.persist();
+    if (storage.get<T[]>(key) === null) {
+      storage.set(key, seed());
+    }
   }
 
   all(): T[] {
-    return this.rows;
+    return this.storage.get<T[]>(this.key) ?? [];
   }
 
   find(id: string): T | undefined {
-    return this.rows.find((r) => r.id === id);
+    return this.all().find((r) => r.id === id);
   }
 
   get(id: string, entityName = 'Record'): T {
@@ -65,50 +67,46 @@ export class MockCollection<T extends { id: string }> {
   }
 
   insert(row: T): T {
-    this.rows = [row, ...this.rows];
-    this.persist();
+    this.storage.set(this.key, [row, ...this.all()]);
     return row;
   }
 
   update(id: string, changes: Partial<T>, entityName = 'Record'): T {
     const existing = this.get(id, entityName);
     const updated = { ...existing, ...changes, id } as T;
-    this.rows = this.rows.map((r) => (r.id === id ? updated : r));
-    this.persist();
+    this.storage.set(
+      this.key,
+      this.all().map((r) => (r.id === id ? updated : r)),
+    );
     return updated;
   }
 
   remove(id: string, entityName = 'Record'): void {
     this.get(id, entityName);
-    this.rows = this.rows.filter((r) => r.id !== id);
-    this.persist();
-  }
-
-  private persist(): void {
-    this.storage.set(this.key, this.rows);
+    this.storage.set(
+      this.key,
+      this.all().filter((r) => r.id !== id),
+    );
   }
 }
 
-/** A localStorage-backed single document (e.g. business settings). */
+/** A localStorage-backed single document (e.g. business settings), read from storage on every call. */
 export class MockDocument<T extends object> {
-  private value: T;
-
   constructor(
     private readonly storage: StorageService,
     private readonly key: string,
-    seed: () => T,
+    private readonly seed: () => T,
   ) {
-    this.value = { ...seed(), ...(storage.get<T>(key) ?? {}) };
-    this.storage.set(this.key, this.value);
+    this.storage.set(this.key, this.read());
   }
 
   read(): T {
-    return this.value;
+    return { ...this.seed(), ...(this.storage.get<T>(this.key) ?? {}) };
   }
 
   write(changes: Partial<T>): T {
-    this.value = { ...this.value, ...changes };
-    this.storage.set(this.key, this.value);
-    return this.value;
+    const value = { ...this.read(), ...changes };
+    this.storage.set(this.key, value);
+    return value;
   }
 }

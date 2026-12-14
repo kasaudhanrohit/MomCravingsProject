@@ -1,0 +1,209 @@
+<div class="adm-page">
+  <div class="adm-head">
+    <div>
+      <h2>Dishes</h2>
+      <p>{{ foods.data().length }} dishes · {{ soldOut() }} sold out. Sold-out dishes stay on the menu but can't be ordered.</p>
+    </div>
+    <div class="adm-head__actions">
+      <button type="button" class="btn btn-light btn-sm" (click)="exportCsv()" [disabled]="!filtered().length"><i class="bi bi-download"></i> Export CSV</button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-plus-lg"></i> Add dish</button>
+    </div>
+  </div>
+
+  <div class="adm-toolbar">
+    <label class="input-icon">
+      <i class="bi bi-search"></i>
+      <span class="visually-hidden">Search dishes</span>
+      <input class="input" type="search" placeholder="Search dishes" [ngModel]="search()" (ngModelChange)="filter(() => search.set($event))" />
+    </label>
+    <select class="select" [ngModel]="categoryId()" (ngModelChange)="filter(() => categoryId.set($event))" aria-label="Category">
+      <option value="">All categories</option>
+      @for (c of categories.all(); track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+      }
+    </select>
+    <select class="select" [ngModel]="mealType()" (ngModelChange)="filter(() => mealType.set($event))" aria-label="Meal">
+      <option value="">Lunch &amp; dinner</option>
+      <option value="LUNCH">Lunch only</option>
+      <option value="DINNER">Dinner only</option>
+      <option value="BOTH">Both meals</option>
+    </select>
+    <select class="select" [ngModel]="availability()" (ngModelChange)="filter(() => availability.set($event))" aria-label="Availability">
+      <option value="">Any availability</option>
+      <option value="available">Available</option>
+      <option value="sold-out">Sold out</option>
+    </select>
+  </div>
+
+  @if (foods.loading() && !foods.data().length) {
+    <app-loader label="Loading dishes…" />
+  } @else if (foods.error()) {
+    <app-error-state title="Couldn't load dishes" [message]="foods.error()!" (retry)="foods.reload()" />
+  } @else {
+    <div class="table-wrap">
+      <table class="table adm-table">
+        <thead>
+          <tr>
+            <th>Dish</th>
+            <th>Category</th>
+            <th>Meal</th>
+            <th class="num">Price</th>
+            <th>Available</th>
+            <th><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of visible(); track f.id) {
+            <tr [class.is-muted]="!f.available">
+              <td>
+                <div class="adm-with-thumb">
+                  <img class="adm-thumb" [src]="f.imageUrl" appImgFallback alt="" width="44" height="44" />
+                  <div class="adm-cell-main">
+                    <strong><app-diet-indicator [type]="f.dietType" /> {{ f.name }}</strong>
+                    <small>
+                      {{ spiceLabels[f.spiceLevel] }} · ★ {{ f.rating }} ({{ f.ratingCount }})
+                      @if (f.featured) {
+                        · <span class="text-primary">Featured</span>
+                      }
+                    </small>
+                  </div>
+                </div>
+              </td>
+              <td>{{ categories.nameOf(f.categoryId) || '—' }}</td>
+              <td>{{ mealLabel[f.mealType] }}</td>
+              <td class="num">
+                {{ f.price | inr }}
+                @if (f.mrp) {
+                  <br /><small class="text-muted"><s>{{ f.mrp | inr }}</s></small>
+                }
+              </td>
+              <td>
+                <label class="switch">
+                  <input type="checkbox" [checked]="f.available" [disabled]="busyId() === f.id" (change)="toggleAvailable(f)" [attr.aria-label]="'Available: ' + f.name" />
+                  <span></span>
+                  {{ f.available ? 'On menu' : 'Sold out' }}
+                </label>
+              </td>
+              <td>
+                <div class="adm-actions">
+                  <button type="button" class="btn btn-ghost btn-icon" (click)="openForm(f)" [attr.aria-label]="'Edit ' + f.name"><i class="bi bi-pencil"></i></button>
+                  <button type="button" class="btn btn-ghost btn-icon text-danger" (click)="remove(f)" [attr.aria-label]="'Delete ' + f.name"><i class="bi bi-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr class="adm-empty-row">
+              <td colspan="6">No dishes match these filters.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [total]="filtered().length" [(page)]="page" [(pageSize)]="pageSize" [sizes]="[20, 50, 100]" />
+  }
+</div>
+
+<app-modal [open]="formOpen()" size="lg" [title]="editing() ? 'Edit ' + editing()!.name : 'Add a dish'" [closeOnBackdrop]="false" (closed)="formOpen.set(false)">
+  <form id="food-form" [formGroup]="form" (ngSubmit)="save()" novalidate class="form-grid">
+    @if (formError()) {
+      <div class="span-2 adm-note"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+    }
+    <div class="field">
+      <label class="label" for="f-name">Name <span class="req">*</span></label>
+      <input id="f-name" class="input" formControlName="name" maxlength="120" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <span class="field-error">Enter the dish name.</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="f-cat">Category <span class="req">*</span></label>
+      <select id="f-cat" class="select" formControlName="categoryId">
+        @for (c of categories.all(); track c.id) {
+          <option [value]="c.id">{{ c.name }}{{ c.active ? '' : ' (hidden)' }}</option>
+        }
+      </select>
+      @if (form.controls.categoryId.touched && form.controls.categoryId.invalid) {
+        <span class="field-error">Choose a category.</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="f-meal">Served at</label>
+      <select id="f-meal" class="select" formControlName="mealType">
+        <option value="BOTH">Lunch &amp; dinner</option>
+        <option value="LUNCH">Lunch only</option>
+        <option value="DINNER">Dinner only</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="f-diet">Diet</label>
+      <select id="f-diet" class="select" formControlName="dietType">
+        <option value="VEG">Vegetarian</option>
+        <option value="NON_VEG">Non-vegetarian</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="f-price">Price (₹) <span class="req">*</span></label>
+      <input id="f-price" class="input" type="number" min="1" formControlName="price" />
+      @if (form.controls.price.touched && form.controls.price.invalid) {
+        <span class="field-error">Enter a price from ₹1 to ₹1,00,000.</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="f-mrp">Original price (₹)</label>
+      <input id="f-mrp" class="input" type="number" min="1" formControlName="mrp" />
+      @if (form.controls.mrp.invalid) {
+        <span class="field-error">Must be at least the price.</span>
+      } @else {
+        <span class="field-hint">Optional, shown struck through.</span>
+      }
+    </div>
+    <div class="field span-2">
+      <label class="label" for="f-desc">Description</label>
+      <textarea id="f-desc" class="textarea" formControlName="description" maxlength="2000"></textarea>
+    </div>
+    <div class="field">
+      <label class="label" for="f-img">Image URL</label>
+      <input id="f-img" class="input" formControlName="imageUrl" placeholder="images/foods/paneer-thali.svg" />
+    </div>
+    <div class="field">
+      <label class="label" for="f-gallery">More images</label>
+      <textarea id="f-gallery" class="textarea" formControlName="gallery" rows="2" placeholder="One URL per line"></textarea>
+    </div>
+    <div class="field">
+      <label class="label" for="f-ing">Ingredients</label>
+      <input id="f-ing" class="input" formControlName="ingredients" placeholder="Paneer, Tomato, Cream" />
+      <span class="field-hint">Separate with commas.</span>
+    </div>
+    <div class="field">
+      <label class="label" for="f-dietary">Dietary notes</label>
+      <input id="f-dietary" class="input" formControlName="dietaryInfo" placeholder="Contains dairy, No onion-garlic" />
+      <span class="field-hint">Separate with commas.</span>
+    </div>
+    <div class="field">
+      <label class="label" for="f-cal">Calories (kcal)</label>
+      <input id="f-cal" class="input" type="number" min="0" formControlName="calories" />
+    </div>
+    <div class="field">
+      <label class="label" for="f-spice">Spice level</label>
+      <select id="f-spice" class="select" formControlName="spiceLevel">
+        @for (s of spiceLabels; track $index) {
+          <option [ngValue]="$index">{{ s }}</option>
+        }
+      </select>
+    </div>
+    <div class="span-2 row">
+      <label class="switch"><input type="checkbox" formControlName="available" /><span></span> Available to order</label>
+      <label class="switch"><input type="checkbox" formControlName="featured" /><span></span> Featured on the homepage</label>
+    </div>
+  </form>
+  <div modal-footer>
+    <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">Cancel</button>
+    <button type="submit" form="food-form" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <app-loader [inline]="true" /> Saving…
+      } @else {
+        {{ editing() ? 'Save changes' : 'Add dish' }}
+      }
+    </button>
+  </div>
+</app-modal>

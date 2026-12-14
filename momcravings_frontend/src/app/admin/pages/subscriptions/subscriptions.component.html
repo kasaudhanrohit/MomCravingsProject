@@ -1,0 +1,280 @@
+<div class="adm-page">
+  <div class="adm-head">
+    <div>
+      <h2>Subscriptions</h2>
+      <p>Tiffin plans on sale, and every customer's subscription. Meals count as delivered once their meal window ends.</p>
+    </div>
+    <div class="adm-head__actions">
+      @if (tab() === 'subscriptions') {
+        <button type="button" class="btn btn-light btn-sm" (click)="subs.reload()" [disabled]="subs.loading()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+        <button type="button" class="btn btn-light btn-sm" (click)="exportCsv()" [disabled]="!filtered().length"><i class="bi bi-download"></i> Export CSV</button>
+      } @else {
+        <button type="button" class="btn btn-primary btn-sm" (click)="openPlan(null)"><i class="bi bi-plus-lg"></i> Add plan</button>
+      }
+    </div>
+  </div>
+
+  <div class="adm-tabs" role="tablist">
+    <button type="button" role="tab" class="adm-tab" [class.is-active]="tab() === 'subscriptions'" [attr.aria-selected]="tab() === 'subscriptions'" (click)="tab.set('subscriptions')">
+      <i class="bi bi-people"></i> Customer subscriptions
+    </button>
+    <button type="button" role="tab" class="adm-tab" [class.is-active]="tab() === 'plans'" [attr.aria-selected]="tab() === 'plans'" (click)="tab.set('plans')">
+      <i class="bi bi-card-list"></i> Plans <span class="adm-tab__count">{{ plans.data().length }}</span>
+    </button>
+  </div>
+
+  @if (tab() === 'subscriptions') {
+    <div class="adm-toolbar">
+      <label class="input-icon">
+        <i class="bi bi-search"></i>
+        <span class="visually-hidden">Search subscriptions</span>
+        <input class="input" type="search" placeholder="Number, customer or plan" [ngModel]="search()" (ngModelChange)="setFilter(() => search.set($event))" />
+      </label>
+      <div class="adm-tabs">
+        @for (s of statuses; track s) {
+          <button type="button" class="adm-tab" [class.is-active]="status() === s" (click)="setFilter(() => status.set(s))">
+            {{ s === 'ALL' ? 'All' : (s | titlecase) }} <span class="adm-tab__count">{{ counts()[s] ?? 0 }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (subs.loading() && !subs.data().length) {
+      <app-loader label="Loading subscriptions…" />
+    } @else if (subs.error()) {
+      <app-error-state title="Couldn't load subscriptions" [message]="subs.error()!" (retry)="subs.reload()" />
+    } @else {
+      <div class="table-wrap">
+        <table class="table adm-table">
+          <thead>
+            <tr>
+              <th>Subscription</th>
+              <th>Customer</th>
+              <th>Plan</th>
+              <th>Meals</th>
+              <th class="num">Amount</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of visible(); track s.id) {
+              <tr class="is-clickable" (click)="selected.set(s)" [class.is-muted]="s.status === 'CANCELLED' || s.status === 'EXPIRED'">
+                <td>
+                  <div class="adm-cell-main">
+                    <strong>{{ s.subscriptionNumber }}</strong>
+                    <small>{{ day(s.startDate) }} – {{ day(s.endDate) }}</small>
+                  </div>
+                </td>
+                <td>{{ s.customerName }}</td>
+                <td>
+                  <div class="adm-cell-main">
+                    <strong>{{ s.planName }}</strong>
+                    <small>{{ mealLabel[s.mealType] }}</small>
+                  </div>
+                </td>
+                <td style="min-width: 140px">
+                  <div class="adm-cell-main">
+                    <small>{{ s.mealsConsumed }} / {{ s.totalMeals }} delivered</small>
+                    <span class="adm-meter__track"><span class="adm-meter__fill" style="display: block" [style.width.%]="percent(s)"></span></span>
+                  </div>
+                </td>
+                <td class="num">{{ s.amountPaid | inr }}</td>
+                <td><app-status-badge [status]="s.paymentStatus" /></td>
+                <td><app-status-badge [status]="s.status" /></td>
+                <td>
+                  <div class="adm-actions" (click)="$event.stopPropagation()">
+                    @if (s.status === 'ACTIVE') {
+                      <button type="button" class="btn btn-ghost btn-icon" [disabled]="busyId() === s.id" (click)="act(s, 'pause')" [attr.aria-label]="'Pause ' + s.subscriptionNumber" title="Pause"><i class="bi bi-pause-circle"></i></button>
+                    }
+                    @if (s.status === 'PAUSED') {
+                      <button type="button" class="btn btn-ghost btn-icon" [disabled]="busyId() === s.id" (click)="act(s, 'resume')" [attr.aria-label]="'Resume ' + s.subscriptionNumber" title="Resume"><i class="bi bi-play-circle"></i></button>
+                    }
+                    @if (s.status === 'ACTIVE' || s.status === 'PAUSED' || s.status === 'PENDING') {
+                      <button type="button" class="btn btn-ghost btn-icon text-danger" [disabled]="busyId() === s.id" (click)="act(s, 'cancel')" [attr.aria-label]="'Cancel ' + s.subscriptionNumber" title="Cancel"><i class="bi bi-x-circle"></i></button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="adm-empty-row"><td colspan="8">No subscriptions match these filters.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [total]="filtered().length" [(page)]="page" [(pageSize)]="pageSize" [sizes]="[20, 50, 100]" />
+    }
+  } @else {
+    @if (plans.loading() && !plans.data().length) {
+      <app-loader label="Loading plans…" />
+    } @else if (plans.error()) {
+      <app-error-state title="Couldn't load plans" [message]="plans.error()!" (retry)="plans.reload()" />
+    } @else {
+      <div class="table-wrap">
+        <table class="table adm-table">
+          <thead>
+            <tr>
+              <th>Plan</th>
+              <th>Meals</th>
+              <th class="num">Price</th>
+              <th class="num">Per meal</th>
+              <th>On sale</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of plans.data(); track p.id) {
+              <tr [class.is-muted]="!p.active">
+                <td>
+                  <div class="adm-cell-main">
+                    <strong>
+                      {{ p.name }}
+                      @if (p.popular) {
+                        <span class="badge badge--primary">Popular</span>
+                      }
+                    </strong>
+                    <small>{{ mealLabel[p.mealType] }} · {{ p.duration === 'WEEKLY' ? 'Weekly' : 'Monthly' }} · {{ p.validityDays }} days</small>
+                  </div>
+                </td>
+                <td>{{ p.totalMeals }}</td>
+                <td class="num">
+                  {{ p.price | inr }}
+                  @if (p.mrp) {
+                    <br /><small class="text-muted"><s>{{ p.mrp | inr }}</s></small>
+                  }
+                </td>
+                <td class="num">{{ perMeal(p) | inr }}</td>
+                <td>
+                  <label class="switch">
+                    <input type="checkbox" [checked]="p.active" (change)="togglePlan(p)" [attr.aria-label]="'On sale: ' + p.name" />
+                    <span></span>
+                  </label>
+                </td>
+                <td>
+                  <div class="adm-actions">
+                    <button type="button" class="btn btn-ghost btn-icon" (click)="openPlan(p)" [attr.aria-label]="'Edit ' + p.name"><i class="bi bi-pencil"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon text-danger" (click)="removePlan(p)" [attr.aria-label]="'Delete ' + p.name"><i class="bi bi-trash"></i></button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="adm-empty-row"><td colspan="6">No plans yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+<app-modal [open]="!!selected()" size="md" [title]="selected() ? selected()!.subscriptionNumber : ''" (closed)="selected.set(null)">
+  @if (selected(); as s) {
+    <div class="stack">
+      <div class="row">
+        <app-status-badge [status]="s.status" />
+        <app-status-badge [status]="s.paymentStatus" />
+        <span class="text-muted text-sm">Bought {{ bought(s) }}</span>
+      </div>
+      <dl class="adm-dl">
+        <dt>Customer</dt>
+        <dd>{{ s.customerName }}</dd>
+        <dt>Plan</dt>
+        <dd>{{ s.planName }} ({{ mealLabel[s.mealType] }})</dd>
+        <dt>Period</dt>
+        <dd>{{ day(s.startDate) }} – {{ day(s.endDate) }}</dd>
+        <dt>Meals</dt>
+        <dd>{{ s.mealsConsumed }} of {{ s.totalMeals }} delivered{{ skipped(s) ? ' · ' + skipped(s) + ' skipped' : '' }}</dd>
+        @if (s.pausedOn) {
+          <dt>Paused on</dt>
+          <dd>{{ day(s.pausedOn) }}</dd>
+        }
+        <dt>Deliver to</dt>
+        <dd>{{ s.deliveryAddress.line1 }}{{ s.deliveryAddress.line2 ? ', ' + s.deliveryAddress.line2 : '' }}, {{ s.deliveryAddress.city }} {{ s.deliveryAddress.pincode }}</dd>
+      </dl>
+      <div>
+        <h4 class="adm-section-title mb-2">Next meals</h4>
+        @for (m of upcoming(s); track m.date + m.period) {
+          <span class="badge badge--muted mb-2" style="margin-right: 6px">{{ day(m.date) }} · {{ m.period === 'LUNCH' ? 'Lunch' : 'Dinner' }}</span>
+        } @empty {
+          <p class="text-muted text-sm mb-0">No upcoming meals.</p>
+        }
+      </div>
+      <label class="switch">
+        <input type="checkbox" [checked]="s.paymentStatus === 'COD_COLLECTED'" [disabled]="busyId() === s.id" (change)="setPayment(s, $any($event.target).checked ? 'COD_COLLECTED' : 'COD_PENDING')" />
+        <span></span>
+        {{ s.amountPaid | inr }} {{ s.paymentStatus === 'COD_COLLECTED' ? 'collected' : 'to collect with the first meal' }}
+      </label>
+    </div>
+  }
+</app-modal>
+
+<app-modal [open]="planFormOpen()" size="lg" [title]="editingPlan() ? 'Edit ' + editingPlan()!.name : 'Add a plan'" [closeOnBackdrop]="false" (closed)="planFormOpen.set(false)">
+  <form id="plan-form" [formGroup]="form" (ngSubmit)="savePlan()" novalidate class="form-grid">
+    @if (formError()) {
+      <div class="span-2 adm-note"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+    }
+    <div class="field span-2">
+      <label class="label" for="p-name">Name <span class="req">*</span></label>
+      <input id="p-name" class="input" formControlName="name" maxlength="120" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <span class="field-error">Enter the plan name.</span>
+      }
+    </div>
+    <div class="field span-2">
+      <label class="label" for="p-desc">Description</label>
+      <textarea id="p-desc" class="textarea" formControlName="description" maxlength="500" rows="2"></textarea>
+    </div>
+    <div class="field">
+      <label class="label" for="p-meal">Meals</label>
+      <select id="p-meal" class="select" formControlName="mealType">
+        <option value="LUNCH">Lunch</option>
+        <option value="DINNER">Dinner</option>
+        <option value="LUNCH_DINNER">Lunch + Dinner</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="p-duration">Duration</label>
+      <select id="p-duration" class="select" formControlName="duration">
+        <option value="WEEKLY">Weekly</option>
+        <option value="MONTHLY">Monthly</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="p-meals">Number of meals <span class="req">*</span></label>
+      <input id="p-meals" class="input" type="number" min="1" formControlName="totalMeals" />
+      <span class="field-hint">Lunch + Dinner counts each meal: 6 days = 12 meals.</span>
+    </div>
+    <div class="field">
+      <label class="label" for="p-validity">Validity (days) <span class="req">*</span></label>
+      <input id="p-validity" class="input" type="number" min="1" max="366" formControlName="validityDays" />
+    </div>
+    <div class="field">
+      <label class="label" for="p-price">Price (₹) <span class="req">*</span></label>
+      <input id="p-price" class="input" type="number" min="1" formControlName="price" />
+      @if (form.controls.price.touched && form.controls.price.invalid) {
+        <span class="field-error">Enter a price.</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="p-mrp">Original price (₹)</label>
+      <input id="p-mrp" class="input" type="number" min="1" formControlName="mrp" />
+      @if (form.controls.mrp.invalid) {
+        <span class="field-error">Must be at least the price.</span>
+      }
+    </div>
+    <div class="field span-2">
+      <label class="label" for="p-benefits">Benefits</label>
+      <textarea id="p-benefits" class="textarea" formControlName="benefits" rows="4" placeholder="One per line, e.g. Free delivery"></textarea>
+      <span class="field-hint">One per line, up to 20.</span>
+    </div>
+    <div class="span-2 row">
+      <label class="switch"><input type="checkbox" formControlName="active" /><span></span> On sale</label>
+      <label class="switch"><input type="checkbox" formControlName="popular" /><span></span> Mark as popular</label>
+    </div>
+  </form>
+  <div modal-footer>
+    <button type="button" class="btn btn-ghost" (click)="planFormOpen.set(false)">Cancel</button>
+    <button type="submit" form="plan-form" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save plan' }}</button>
+  </div>
+</app-modal>

@@ -6,6 +6,8 @@ export interface DeliveryPerson {
   active: boolean;
 }
 
+export type DeliveryPersonUpsertRequest = Omit<DeliveryPerson, 'id'>;
+
 export interface PickupLocation {
   id: string;
   name: string;
@@ -13,3 +15,5 @@ export interface PickupLocation {
   timings: string;
   mapUrl?: string;
 }
+
+export type PickupLocationUpsertRequest = Omit<PickupLocation, 'id'>;

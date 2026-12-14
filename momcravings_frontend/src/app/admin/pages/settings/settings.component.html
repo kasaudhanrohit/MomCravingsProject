@@ -1,0 +1,141 @@
+<div class="adm-page" style="max-width: 920px">
+  <div class="adm-head">
+    <div>
+      <h2>Business settings</h2>
+      <p>Contact details, meal timings, charges and the days the kitchen works. Changes apply to the website at once.</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-loader label="Loading settings…" />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack">
+      @if (formError()) {
+        <div class="adm-note"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+      }
+
+      <section class="adm-card">
+        <div class="adm-card__head"><h3>Business</h3></div>
+        <div class="adm-card__body form-grid">
+          <div class="field">
+            <label class="label" for="s-name">Business name <span class="req">*</span></label>
+            <input id="s-name" class="input" formControlName="businessName" maxlength="120" />
+          </div>
+          <div class="field">
+            <label class="label" for="s-tagline">Tagline</label>
+            <input id="s-tagline" class="input" formControlName="tagline" maxlength="200" />
+          </div>
+          <div class="field">
+            <label class="label" for="s-phone">Phone <span class="req">*</span></label>
+            <input id="s-phone" class="input" type="tel" formControlName="contactNumber" maxlength="20" />
+          </div>
+          <div class="field">
+            <label class="label" for="s-wa">WhatsApp <span class="req">*</span></label>
+            <input id="s-wa" class="input" type="tel" formControlName="whatsappNumber" maxlength="20" />
+            <span class="field-hint">With country code, e.g. +91 98765 43210.</span>
+          </div>
+          <div class="field">
+            <label class="label" for="s-email">Email <span class="req">*</span></label>
+            <input id="s-email" class="input" type="email" formControlName="email" maxlength="254" />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <span class="field-error">Enter a valid email address.</span>
+            }
+          </div>
+          <div class="field">
+            <label class="label" for="s-logo">Logo URL</label>
+            <input id="s-logo" class="input" formControlName="logoUrl" maxlength="500" />
+          </div>
+          <div class="field span-2">
+            <label class="label" for="s-address">Kitchen address <span class="req">*</span></label>
+            <textarea id="s-address" class="textarea" formControlName="address" maxlength="500" rows="2"></textarea>
+            <span class="field-hint">Used for the map and directions on the Contact page.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="adm-card">
+        <div class="adm-card__head"><h3>Meal timings</h3></div>
+        <div class="adm-card__body form-grid">
+          <div class="field">
+            <span class="label">Lunch served</span>
+            <div class="row">
+              <input class="input" type="time" formControlName="lunchFrom" aria-label="Lunch from" style="flex: 1" />
+              <span>to</span>
+              <input class="input" type="time" formControlName="lunchTo" aria-label="Lunch to" style="flex: 1" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="s-lcut">Lunch orders close at</label>
+            <input id="s-lcut" class="input" type="time" formControlName="lunchCutoff" />
+          </div>
+          <div class="field">
+            <span class="label">Dinner served</span>
+            <div class="row">
+              <input class="input" type="time" formControlName="dinnerFrom" aria-label="Dinner from" style="flex: 1" />
+              <span>to</span>
+              <input class="input" type="time" formControlName="dinnerTo" aria-label="Dinner to" style="flex: 1" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="s-dcut">Dinner orders close at</label>
+            <input id="s-dcut" class="input" type="time" formControlName="dinnerCutoff" />
+          </div>
+          <div class="field span-2">
+            <span class="label">Working days</span>
+            <div class="adm-chips">
+              @for (d of weekdays; track d.id) {
+                <label class="adm-chip"><input type="checkbox" [checked]="workingDays().includes(d.id)" (change)="toggleDay(d.id)" /> {{ d.label }}</label>
+              }
+            </div>
+            <span class="field-hint">Orders and subscription meals are only scheduled on working days. Time slots are one hour each within the serving times.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="adm-card">
+        <div class="adm-card__head"><h3>Charges</h3></div>
+        <div class="adm-card__body form-grid">
+          <div class="field">
+            <label class="label" for="s-dc">Delivery charge (₹)</label>
+            <input id="s-dc" class="input" type="number" min="0" formControlName="deliveryCharge" />
+          </div>
+          <div class="field">
+            <label class="label" for="s-free">Free delivery from (₹)</label>
+            <input id="s-free" class="input" type="number" min="0" formControlName="freeDeliveryAbove" />
+            <span class="field-hint">Order value after discount.</span>
+          </div>
+          <div class="field">
+            <label class="label" for="s-min">Minimum order (₹)</label>
+            <input id="s-min" class="input" type="number" min="0" formControlName="minimumOrderAmount" />
+          </div>
+        </div>
+      </section>
+
+      <section class="adm-card">
+        <div class="adm-card__head"><h3>Pickup points offered at checkout</h3></div>
+        <div class="adm-card__body">
+          <div class="adm-chips">
+            @for (p of points(); track p.id) {
+              <label class="adm-chip"><input type="checkbox" [checked]="pickupIds().includes(p.id)" (change)="togglePoint(p.id)" /> {{ p.name }}</label>
+            } @empty {
+              <span class="text-muted text-sm">No pickup points yet. Add them under Delivery &amp; Pickup.</span>
+            }
+          </div>
+          @if (!pickupIds().length && points().length) {
+            <p class="field-hint mt-2 mb-0">With none ticked, customers can only choose delivery.</p>
+          }
+        </div>
+      </section>
+
+      <div class="row">
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || form.pristine">{{ saving() ? 'Saving…' : 'Save settings' }}</button>
+        @if (form.dirty) {
+          <button type="button" class="btn btn-ghost" (click)="reset()">Discard changes</button>
+        }
+        @if (form.touched && (form.invalid || problem())) {
+          <span class="field-error">{{ problem() ?? 'Please fix the highlighted fields.' }}</span>
+        }
+      </div>
+    </form>
+  }
+</div>

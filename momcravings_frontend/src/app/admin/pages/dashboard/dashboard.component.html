@@ -1,0 +1,176 @@
+<div class="adm-page">
+  <div class="adm-head">
+    <div>
+      <h2>Good to see you</h2>
+      <p>{{ todayLabel }} · here's how the kitchen is doing.</p>
+    </div>
+    <div class="adm-head__actions">
+      <button type="button" class="btn btn-light btn-sm" (click)="load()" [disabled]="data.loading()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+      <a routerLink="/admin/orders" class="btn btn-primary btn-sm"><i class="bi bi-receipt"></i> Today's orders</a>
+    </div>
+  </div>
+
+  @if (data.loading() && !data.data()) {
+    <app-loader label="Loading the dashboard…" />
+  } @else if (data.error()) {
+    <app-error-state title="Couldn't load the dashboard" [message]="data.error()!" (retry)="data.reload()" />
+  } @else if (data.data()) {
+    @let s = stats();
+    <div class="adm-stats">
+      <a class="adm-stat" routerLink="/admin/orders">
+        <span class="adm-stat__icon"><i class="bi bi-bag-check"></i></span>
+        <span>
+          <span class="adm-stat__label">Today's orders</span>
+          <span class="adm-stat__value">{{ s.todaysOrders }}</span>
+          <span class="adm-stat__hint">{{ s.delivered }} delivered</span>
+        </span>
+      </a>
+      <div class="adm-stat">
+        <span class="adm-stat__icon is-success"><i class="bi bi-currency-rupee"></i></span>
+        <span>
+          <span class="adm-stat__label">Today's revenue</span>
+          <span class="adm-stat__value">{{ s.todaysRevenue | inr }}</span>
+          <span class="adm-stat__hint">Orders not cancelled</span>
+        </span>
+      </div>
+      <a class="adm-stat" routerLink="/admin/orders">
+        <span class="adm-stat__icon is-warning"><i class="bi bi-hourglass-split"></i></span>
+        <span>
+          <span class="adm-stat__label">Waiting to confirm</span>
+          <span class="adm-stat__value">{{ s.pending }}</span>
+          <span class="adm-stat__hint">Pending orders</span>
+        </span>
+      </a>
+      <a class="adm-stat" routerLink="/admin/payments">
+        <span class="adm-stat__icon is-warning"><i class="bi bi-cash-coin"></i></span>
+        <span>
+          <span class="adm-stat__label">Cash to collect</span>
+          <span class="adm-stat__value">{{ s.cashDue | inr }}</span>
+          <span class="adm-stat__hint">{{ s.cashDueCount }} order(s) up to today</span>
+        </span>
+      </a>
+      <a class="adm-stat" routerLink="/admin/subscriptions">
+        <span class="adm-stat__icon is-info"><i class="bi bi-calendar2-check"></i></span>
+        <span>
+          <span class="adm-stat__label">Active subscriptions</span>
+          <span class="adm-stat__value">{{ s.activeSubscriptions }}</span>
+          <span class="adm-stat__hint">Tiffin plans running</span>
+        </span>
+      </a>
+      <a class="adm-stat" routerLink="/admin/customers">
+        <span class="adm-stat__icon"><i class="bi bi-people"></i></span>
+        <span>
+          <span class="adm-stat__label">Customers</span>
+          <span class="adm-stat__value">{{ s.customers }}</span>
+          <span class="adm-stat__hint">{{ s.newCustomers }} joined in 30 days</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="adm-grid-2">
+      <section class="adm-card">
+        <div class="adm-card__head">
+          <h3>Revenue, last {{ chart().length }} days</h3>
+          <strong>{{ chartTotal() | inr }}</strong>
+        </div>
+        <div class="adm-card__body">
+          <div class="adm-bars" role="img" [attr.aria-label]="'Daily revenue for the last ' + chart().length + ' days'">
+            @for (d of chart(); track d.day) {
+              <div class="adm-bar" [title]="d.label + ': ' + (d.value | inr)">
+                <div class="adm-bar__fill" [style.height.%]="d.percent"></div>
+                <span class="adm-bar__label">{{ $index % 2 === 1 || $last ? d.label : '' }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="adm-card">
+        <div class="adm-card__head">
+          <h3>Today's orders by status</h3>
+        </div>
+        <div class="adm-card__body">
+          @for (b of statusBreakdown(); track b.status) {
+            <div class="adm-meter mb-2">
+              <span>{{ b.label }}</span>
+              <span class="adm-meter__track"><span class="adm-meter__fill" [style.width.%]="b.percent" style="display: block"></span></span>
+              <strong class="text-sm">{{ b.count }}</strong>
+            </div>
+          } @empty {
+            <p class="text-muted mb-0">No orders for today yet.</p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <section class="adm-card">
+      <div class="adm-card__head">
+        <h3>Cook list for today</h3>
+        <span class="text-muted text-sm">From today's orders and tiffin subscriptions</span>
+      </div>
+      <div class="adm-card__body cook">
+        @for (period of periods; track period) {
+          @let c = cookList()[period];
+          <div>
+            <h4 class="adm-section-title"><i class="bi" [class.bi-sun]="period === 'LUNCH'" [class.bi-moon-stars]="period === 'DINNER'"></i> {{ period === 'LUNCH' ? 'Lunch' : 'Dinner' }}</h4>
+            <ul class="cook__list">
+              @if (c.tiffins) {
+                <li><span>Tiffin meals (subscriptions)</span><strong>{{ c.tiffins }}</strong></li>
+              }
+              @for (d of c.dishes; track d.name) {
+                <li><span>{{ d.name }}</span><strong>{{ d.quantity }}</strong></li>
+              } @empty {
+                @if (!c.tiffins) {
+                  <li class="text-muted">Nothing ordered yet.</li>
+                }
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="adm-card">
+      <div class="adm-card__head">
+        <h3>Latest orders</h3>
+        <a routerLink="/admin/orders" class="btn btn-ghost btn-sm">All orders <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="table-wrap">
+        <table class="table adm-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Placed</th>
+              <th class="num">Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of recent(); track o.id) {
+              <tr class="is-clickable" (click)="selected.set(o)">
+                <td><strong>{{ o.orderNumber }}</strong></td>
+                <td>{{ o.customerName }}</td>
+                <td class="text-muted">{{ placed(o) }}</td>
+                <td class="num">{{ o.total | inr }}</td>
+                <td><app-status-badge [status]="o.status" /></td>
+              </tr>
+            } @empty {
+              <tr class="adm-empty-row">
+                <td colspan="5">No orders in the last 30 days.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+
+<app-order-dialog
+  [order]="selected()"
+  [riders]="data.data()?.riders ?? []"
+  [pickupLocations]="data.data()?.pickupLocations ?? []"
+  (changed)="changed($event)"
+  (closed)="selected.set(null)"
+/>

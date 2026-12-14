@@ -1,0 +1,125 @@
+<div class="adm-page">
+  <div class="adm-head">
+    <div>
+      <h2>Orders</h2>
+      <p>Meals scheduled for {{ rangeLabel() }} · {{ filtered().length }} order(s) · {{ revenue() | inr }} excluding cancelled</p>
+    </div>
+    <div class="adm-head__actions">
+      <button type="button" class="btn btn-light btn-sm" (click)="load()" [disabled]="orders.loading()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+      <button type="button" class="btn btn-light btn-sm" (click)="exportCsv()" [disabled]="!filtered().length"><i class="bi bi-download"></i> Export CSV</button>
+    </div>
+  </div>
+
+  <div class="adm-toolbar">
+    <label class="input-icon">
+      <i class="bi bi-search"></i>
+      <span class="visually-hidden">Search orders</span>
+      <input class="input" type="search" placeholder="Order number, customer or mobile" [ngModel]="search()" (ngModelChange)="setSearch($event)" />
+    </label>
+    <label>
+      <span class="visually-hidden">Date range</span>
+      <select class="select" [ngModel]="preset()" (ngModelChange)="choosePreset($event)">
+        @for (p of presets; track p.id) {
+          <option [value]="p.id">{{ p.label }}</option>
+        }
+      </select>
+    </label>
+    @if (preset() === 'custom') {
+      <span class="adm-toolbar__label">From</span>
+      <input class="input" type="date" [ngModel]="custom().from" (ngModelChange)="setCustom('from', $event)" aria-label="From" />
+      <span class="adm-toolbar__label">To</span>
+      <input class="input" type="date" [ngModel]="custom().to" (ngModelChange)="setCustom('to', $event)" aria-label="To" />
+      <button type="button" class="btn btn-primary btn-sm" (click)="applyCustom()">Show</button>
+      @if (problem()) {
+        <span class="field-error">{{ problem() }}</span>
+      }
+    }
+  </div>
+
+  <div class="adm-tabs" role="tablist" aria-label="Filter by status">
+    @for (t of tabs; track t.id) {
+      <button type="button" role="tab" class="adm-tab" [class.is-active]="status() === t.id" [attr.aria-selected]="status() === t.id" (click)="setStatus(t.id)">
+        {{ t.label }} <span class="adm-tab__count">{{ counts()[t.id] ?? 0 }}</span>
+      </button>
+    }
+  </div>
+
+  @if (orders.loading() && !orders.data().length) {
+    <app-loader label="Loading orders…" />
+  } @else if (orders.error()) {
+    <app-error-state title="Couldn't load orders" [message]="orders.error()!" (retry)="orders.reload()" />
+  } @else {
+    <div class="table-wrap">
+      <table class="table adm-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Meal</th>
+            <th>Fulfilment</th>
+            <th class="num">Dishes</th>
+            <th class="num">Total</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of visible(); track o.id) {
+            <tr class="is-clickable" (click)="selected.set(o)" [class.is-muted]="o.status === 'CANCELLED'">
+              <td>
+                <div class="adm-cell-main">
+                  <strong>{{ o.orderNumber }}</strong>
+                  @if (o.notes) {
+                    <small><i class="bi bi-chat-left-text"></i> Has notes</small>
+                  }
+                </div>
+              </td>
+              <td>
+                <div class="adm-cell-main">
+                  <strong>{{ o.customerName }}</strong>
+                  <small>{{ o.customerMobile }}</small>
+                </div>
+              </td>
+              <td>
+                <div class="adm-cell-main">
+                  <strong>{{ day(o.scheduledDate) }}</strong>
+                  <small>{{ o.slot.label }}</small>
+                </div>
+              </td>
+              <td>
+                <div class="adm-cell-main">
+                  @if (o.fulfilmentType === 'DELIVERY') {
+                    <strong><i class="bi bi-truck"></i> Delivery</strong>
+                    <small>{{ riderName(o) || 'No rider yet' }}</small>
+                  } @else {
+                    <strong><i class="bi bi-shop"></i> Pickup</strong>
+                    <small>{{ pickupName(o) }}</small>
+                  }
+                </div>
+              </td>
+              <td class="num">{{ dishCount(o) }}</td>
+              <td class="num">{{ o.total | inr }}</td>
+              <td><app-status-badge [status]="o.paymentStatus" /></td>
+              <td><app-status-badge [status]="o.status" /></td>
+              <td>
+                <div class="adm-actions">
+                  <button type="button" class="btn btn-ghost btn-icon" (click)="selected.set(o); $event.stopPropagation()" [attr.aria-label]="'Open ' + o.orderNumber">
+                    <i class="bi bi-chevron-right"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr class="adm-empty-row">
+              <td colspan="9">No orders match these filters.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [total]="filtered().length" [(page)]="page" [(pageSize)]="pageSize" [sizes]="[20, 50, 100]" />
+  }
+</div>
+
+<app-order-dialog [order]="selected()" [riders]="riders()" [pickupLocations]="pickupLocations()" (changed)="changed($event)" (closed)="selected.set(null)" />

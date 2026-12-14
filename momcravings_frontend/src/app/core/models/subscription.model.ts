@@ -1,4 +1,5 @@
 import { Address, IsoDate, IsoDateTime, MealPeriod } from './common.model';
+import { CodPaymentStatus } from './payment.model';
 
 export type PlanMealType = 'LUNCH' | 'DINNER' | 'LUNCH_DINNER';
 export type PlanDuration = 'WEEKLY' | 'MONTHLY';
@@ -44,6 +45,8 @@ export interface CustomerSubscription {
   /** Plan price at purchase; paid on delivery (cash / UPI) while online payment isn't available. */
   amountPaid: number;
   paymentMethod: 'ONLINE' | 'COD';
+  /** The plan price is collected with the first meal; the kitchen marks it collected. */
+  paymentStatus: CodPaymentStatus;
   deliveryAddress: Address;
   pausedOn?: IsoDate;
   /** In date order; lunch before dinner on the same day. */

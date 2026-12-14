@@ -3,6 +3,8 @@ import { PaymentMethod } from './order.model';
 
 export type PaymentStatus = 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REFUNDED' | 'COD_PENDING' | 'COD_COLLECTED';
 export type PaymentPurpose = 'ORDER' | 'SUBSCRIPTION';
+/** The payment states in use while only cash / UPI on delivery is accepted. */
+export type CodPaymentStatus = Extract<PaymentStatus, 'COD_PENDING' | 'COD_COLLECTED'>;
 
 export interface Payment {
   id: string;

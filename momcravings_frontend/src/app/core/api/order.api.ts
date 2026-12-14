@@ -1,7 +1,7 @@
 import { Observable } from 'rxjs';
-import { Order, PlaceOrderRequest } from '../models';
+import { CodPaymentStatus, Order, OrderQuery, OrderStatus, PlaceOrderRequest } from '../models';
 
-/** Customer orders. Phase 5 adds the admin side. */
+/** Customer orders, and every order for the admin. */
 export abstract class OrderApi {
   /**
    * Places an order for the signed-in customer. The server recomputes every price, the coupon
@@ -14,4 +14,15 @@ export abstract class OrderApi {
   abstract get(customerId: string, orderId: string): Observable<Order>;
   /** Allowed while PENDING / CONFIRMED and before the meal's cut-off (canCancelOrder); otherwise 409. */
   abstract cancel(customerId: string, orderId: string): Observable<Order>;
+
+  // ---- Admin
+
+  /** Every customer's orders for meals in the range, newest meal first (at most 2000). */
+  abstract list(query: OrderQuery): Observable<Order[]>;
+  abstract getById(orderId: string): Observable<Order>;
+  /** Forward along the order's flow or cancel (nextOrderStatuses); anything else is a 409. */
+  abstract updateStatus(orderId: string, status: OrderStatus, note?: string): Observable<Order>;
+  /** Open delivery orders only; null removes the rider. */
+  abstract assignDeliveryPerson(orderId: string, deliveryPersonId: string | null): Observable<Order>;
+  abstract setPaymentStatus(orderId: string, paymentStatus: CodPaymentStatus): Observable<Order>;
 }

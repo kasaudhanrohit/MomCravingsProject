@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { CustomerSubscription, SkipMealRequest, SubscribeRequest, SubscriptionPlan, SubscriptionPlanUpsertRequest } from '../models';
+import { CodPaymentStatus, CustomerSubscription, SkipMealRequest, SubscribeRequest, SubscriptionPlan, SubscriptionPlanUpsertRequest, SubscriptionStatus } from '../models';
 
 /** Subscription plans (admin-managed) and the signed-in customer's own subscriptions. */
 export abstract class SubscriptionApi {
@@ -21,4 +21,13 @@ export abstract class SubscriptionApi {
   /** Schedules the meals still owed, from the next open meal. */
   abstract resume(customerId: string, id: string): Observable<CustomerSubscription>;
   abstract cancel(customerId: string, id: string): Observable<CustomerSubscription>;
+
+  // ---- Admin: any customer's subscription, same rules as for the customer
+
+  /** Newest first, settled; optionally only one status. */
+  abstract listAll(status?: SubscriptionStatus): Observable<CustomerSubscription[]>;
+  abstract adminAction(id: string, action: SubscriptionAdminAction): Observable<CustomerSubscription>;
+  abstract setPaymentStatus(id: string, paymentStatus: CodPaymentStatus): Observable<CustomerSubscription>;
 }
+
+export type SubscriptionAdminAction = 'pause' | 'resume' | 'cancel';

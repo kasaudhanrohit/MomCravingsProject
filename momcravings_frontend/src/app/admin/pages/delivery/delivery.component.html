@@ -1,0 +1,324 @@
+<div class="adm-page">
+  <div class="adm-head">
+    <div>
+      <h2>Delivery &amp; pickup</h2>
+      <p>Plan the day's deliveries, manage riders and the pickup points customers can choose.</p>
+    </div>
+    <div class="adm-head__actions">
+      @switch (tab()) {
+        @case ('runs') {
+          <button type="button" class="btn btn-light btn-sm" (click)="loadOrders()" [disabled]="orders.loading()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+        }
+        @case ('riders') {
+          <button type="button" class="btn btn-primary btn-sm" (click)="openRider(null)"><i class="bi bi-plus-lg"></i> Add rider</button>
+        }
+        @case ('pickup') {
+          <button type="button" class="btn btn-primary btn-sm" (click)="openPoint(null)"><i class="bi bi-plus-lg"></i> Add pickup point</button>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="adm-tabs" role="tablist">
+    <button type="button" role="tab" class="adm-tab" [class.is-active]="tab() === 'runs'" [attr.aria-selected]="tab() === 'runs'" (click)="tab.set('runs')"><i class="bi bi-signpost-split"></i> Day's deliveries</button>
+    <button type="button" role="tab" class="adm-tab" [class.is-active]="tab() === 'riders'" [attr.aria-selected]="tab() === 'riders'" (click)="tab.set('riders')">
+      <i class="bi bi-bicycle"></i> Riders <span class="adm-tab__count">{{ riders.data().length }}</span>
+    </button>
+    <button type="button" role="tab" class="adm-tab" [class.is-active]="tab() === 'pickup'" [attr.aria-selected]="tab() === 'pickup'" (click)="tab.set('pickup')">
+      <i class="bi bi-shop"></i> Pickup points <span class="adm-tab__count">{{ points.data().length }}</span>
+    </button>
+  </div>
+
+  @switch (tab()) {
+    @case ('runs') {
+      <div class="adm-toolbar">
+        <label class="adm-toolbar__label" for="run-date">Date</label>
+        <input id="run-date" class="input" type="date" [ngModel]="date()" (ngModelChange)="setDate($event)" />
+        <span class="text-muted text-sm">{{ day(date()) }} · {{ deliveries().length }} deliveries · {{ unassigned() }} without a rider</span>
+      </div>
+
+      @if (orders.loading() && !orders.data().length) {
+        <app-loader label="Loading the day's orders…" />
+      } @else if (orders.error()) {
+        <app-error-state title="Couldn't load orders" [message]="orders.error()!" (retry)="orders.reload()" />
+      } @else {
+        <section class="adm-card">
+          <div class="adm-card__head">
+            <h3><i class="bi bi-truck"></i> Deliveries</h3>
+            @if (activeRiders().length) {
+              <span class="adm-chips">
+                @for (r of activeRiders(); track r.id) {
+                  <span class="badge badge--muted">{{ r.name }}: {{ riderLoad()[r.id] ?? 0 }}</span>
+                }
+              </span>
+            }
+          </div>
+          <div class="table-wrap">
+            <table class="table adm-table">
+              <thead>
+                <tr>
+                  <th>Slot</th>
+                  <th>Order</th>
+                  <th>Address</th>
+                  <th class="num">Collect</th>
+                  <th>Rider</th>
+                  <th>Status</th>
+                  <th><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (o of deliveries(); track o.id) {
+                  <tr>
+                    <td>{{ o.slot.label }}</td>
+                    <td>
+                      <button type="button" class="btn btn-ghost btn-sm" style="padding-inline: 0" (click)="selected.set(o)">
+                        <span class="adm-cell-main" style="text-align: left">
+                          <strong>{{ o.orderNumber }}</strong>
+                          <small>{{ o.customerName }} · {{ o.customerMobile }}</small>
+                        </span>
+                      </button>
+                    </td>
+                    <td class="text-sm" style="max-width: 260px">
+                      @if (o.deliveryAddress; as a) {
+                        {{ a.line1 }}{{ a.line2 ? ', ' + a.line2 : '' }}, {{ a.pincode }}
+                        @if (a.landmark) {
+                          <br /><small class="text-muted">{{ a.landmark }}</small>
+                        }
+                      }
+                    </td>
+                    <td class="num">{{ o.paymentStatus === 'COD_COLLECTED' ? 'Paid' : (o.total | inr) }}</td>
+                    <td>
+                      @if (o.status !== 'DELIVERED') {
+                        <select class="select" style="min-height: 36px; padding-block: 4px; font-size: 0.85rem" [ngModel]="o.deliveryPersonId ?? ''" (ngModelChange)="assign(o, $event)" [disabled]="busyId() === o.id" [attr.aria-label]="'Rider for ' + o.orderNumber">
+                          <option value="">Not assigned</option>
+                          @for (r of activeRiders(); track r.id) {
+                            <option [value]="r.id">{{ r.name }}</option>
+                          }
+                        </select>
+                      } @else {
+                        {{ riderName(o.deliveryPersonId) || '—' }}
+                      }
+                    </td>
+                    <td><app-status-badge [status]="o.status" /></td>
+                    <td>
+                      <div class="adm-actions">
+                        @if (nextStep(o); as next) {
+                          <button type="button" class="btn btn-light btn-sm" [disabled]="busyId() === o.id" (click)="advance(o)"><i class="bi {{ meta[next].icon }}"></i> {{ meta[next].label }}</button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr class="adm-empty-row"><td colspan="7">No deliveries on this day.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        @for (g of pickups(); track g.point.id) {
+          <section class="adm-card">
+            <div class="adm-card__head">
+              <h3><i class="bi bi-shop"></i> Pickup at {{ g.point.name }}</h3>
+              <span class="text-muted text-sm">{{ g.orders.length }} order(s)</span>
+            </div>
+            <div class="table-wrap">
+              <table class="table adm-table">
+                <tbody>
+                  @for (o of g.orders; track o.id) {
+                    <tr>
+                      <td>{{ o.slot.label }}</td>
+                      <td>
+                        <div class="adm-cell-main">
+                          <strong>{{ o.orderNumber }}</strong>
+                          <small>{{ o.customerName }} · {{ o.customerMobile }}</small>
+                        </div>
+                      </td>
+                      <td class="num">{{ o.paymentStatus === 'COD_COLLECTED' ? 'Paid' : (o.total | inr) }}</td>
+                      <td><app-status-badge [status]="o.status" /></td>
+                      <td>
+                        <div class="adm-actions">
+                          @if (nextStep(o); as next) {
+                            <button type="button" class="btn btn-light btn-sm" [disabled]="busyId() === o.id" (click)="advance(o)"><i class="bi {{ meta[next].icon }}"></i> {{ next === 'DELIVERED' ? 'Collected' : meta[next].label }}</button>
+                          }
+                          <button type="button" class="btn btn-ghost btn-icon" (click)="selected.set(o)" [attr.aria-label]="'Open ' + o.orderNumber"><i class="bi bi-chevron-right"></i></button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      }
+    }
+
+    @case ('riders') {
+      @if (riders.loading() && !riders.data().length) {
+        <app-loader label="Loading riders…" />
+      } @else if (riders.error()) {
+        <app-error-state title="Couldn't load riders" [message]="riders.error()!" (retry)="riders.reload()" />
+      } @else {
+        <div class="table-wrap">
+          <table class="table adm-table">
+            <thead>
+              <tr>
+                <th>Rider</th>
+                <th>Mobile</th>
+                <th>Vehicle</th>
+                <th>Status</th>
+                <th><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of riders.data(); track r.id) {
+                <tr [class.is-muted]="!r.active">
+                  <td><strong>{{ r.name }}</strong></td>
+                  <td><a [href]="'tel:' + r.mobile">{{ r.mobile }}</a></td>
+                  <td>{{ r.vehicle || '—' }}</td>
+                  <td><app-status-badge [status]="r.active ? 'ACTIVE' : 'INACTIVE'" /></td>
+                  <td>
+                    <div class="adm-actions">
+                      <button type="button" class="btn btn-ghost btn-icon" (click)="openRider(r)" [attr.aria-label]="'Edit ' + r.name"><i class="bi bi-pencil"></i></button>
+                      <button type="button" class="btn btn-ghost btn-icon text-danger" (click)="removeRider(r)" [attr.aria-label]="'Remove ' + r.name"><i class="bi bi-trash"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr class="adm-empty-row"><td colspan="5">No riders yet. Add the people who deliver your orders.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+    @case ('pickup') {
+      @if (points.loading() && !points.data().length) {
+        <app-loader label="Loading pickup points…" />
+      } @else if (points.error()) {
+        <app-error-state title="Couldn't load pickup points" [message]="points.error()!" (retry)="points.reload()" />
+      } @else {
+        <div class="table-wrap">
+          <table class="table adm-table">
+            <thead>
+              <tr>
+                <th>Pickup point</th>
+                <th>Timings</th>
+                <th>Offered at checkout</th>
+                <th><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of points.data(); track p.id) {
+                <tr [class.is-muted]="!offered().has(p.id)">
+                  <td>
+                    <div class="adm-cell-main">
+                      <strong>{{ p.name }}</strong>
+                      <small>
+                        {{ p.address }}
+                        @if (p.mapUrl) {
+                          · <a [href]="p.mapUrl" target="_blank" rel="noopener">Map</a>
+                        }
+                      </small>
+                    </div>
+                  </td>
+                  <td class="text-sm">{{ p.timings }}</td>
+                  <td>
+                    <label class="switch">
+                      <input type="checkbox" [checked]="offered().has(p.id)" [disabled]="busyId() === p.id" (change)="setOffered(p, $any($event.target).checked)" [attr.aria-label]="'Offered: ' + p.name" />
+                      <span></span>
+                    </label>
+                  </td>
+                  <td>
+                    <div class="adm-actions">
+                      <button type="button" class="btn btn-ghost btn-icon" (click)="openPoint(p)" [attr.aria-label]="'Edit ' + p.name"><i class="bi bi-pencil"></i></button>
+                      <button type="button" class="btn btn-ghost btn-icon text-danger" (click)="removePoint(p)" [attr.aria-label]="'Delete ' + p.name"><i class="bi bi-trash"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr class="adm-empty-row"><td colspan="4">No pickup points yet.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</div>
+
+<app-order-dialog [order]="selected()" [riders]="riders.data()" [pickupLocations]="points.data()" (changed)="changed($event)" (closed)="selected.set(null)" />
+
+<app-modal [open]="riderFormOpen()" size="sm" [title]="editingRider() ? 'Edit rider' : 'Add a rider'" [closeOnBackdrop]="false" (closed)="riderFormOpen.set(false)">
+  <form id="rider-form" [formGroup]="riderForm" (ngSubmit)="saveRider()" novalidate class="stack">
+    @if (formError()) {
+      <div class="adm-note"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+    }
+    <div class="field">
+      <label class="label" for="r-name">Name <span class="req">*</span></label>
+      <input id="r-name" class="input" formControlName="name" maxlength="120" />
+      @if (riderForm.controls.name.touched && riderForm.controls.name.invalid) {
+        <span class="field-error">Enter the rider's name.</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="r-mobile">Mobile <span class="req">*</span></label>
+      <input id="r-mobile" class="input" type="tel" inputmode="numeric" maxlength="10" formControlName="mobile" />
+      @if (riderForm.controls.mobile.touched && riderForm.controls.mobile.invalid) {
+        <span class="field-error">{{ riderForm.controls.mobile.hasError('server') ? 'Another rider has this number.' : 'Enter a valid 10-digit mobile number.' }}</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="r-vehicle">Vehicle</label>
+      <input id="r-vehicle" class="input" formControlName="vehicle" maxlength="60" placeholder="Scooter, bicycle…" />
+    </div>
+    <label class="switch"><input type="checkbox" formControlName="active" /><span></span> Active (can be assigned orders)</label>
+  </form>
+  <div modal-footer>
+    <button type="button" class="btn btn-ghost" (click)="riderFormOpen.set(false)">Cancel</button>
+    <button type="submit" form="rider-form" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+  </div>
+</app-modal>
+
+<app-modal [open]="pointFormOpen()" [title]="editingPoint() ? 'Edit pickup point' : 'Add a pickup point'" [closeOnBackdrop]="false" (closed)="pointFormOpen.set(false)">
+  <form id="point-form" [formGroup]="pointForm" (ngSubmit)="savePoint()" novalidate class="stack">
+    @if (formError()) {
+      <div class="adm-note"><i class="bi bi-exclamation-circle"></i> {{ formError() }}</div>
+    }
+    <div class="field">
+      <label class="label" for="pl-name">Name <span class="req">*</span></label>
+      <input id="pl-name" class="input" formControlName="name" maxlength="120" />
+      @if (pointForm.controls.name.touched && pointForm.controls.name.invalid) {
+        <span class="field-error">Enter a name.</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="pl-address">Address <span class="req">*</span></label>
+      <textarea id="pl-address" class="textarea" formControlName="address" maxlength="500" rows="2"></textarea>
+      @if (pointForm.controls.address.touched && pointForm.controls.address.invalid) {
+        <span class="field-error">Enter the address.</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="pl-timings">Timings <span class="req">*</span></label>
+      <input id="pl-timings" class="input" formControlName="timings" maxlength="200" placeholder="Lunch 12:00 – 14:30 · Dinner 19:30 – 22:00" />
+      @if (pointForm.controls.timings.touched && pointForm.controls.timings.invalid) {
+        <span class="field-error">Enter the pickup timings.</span>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="pl-map">Google Maps link</label>
+      <input id="pl-map" class="input" type="url" formControlName="mapUrl" maxlength="500" placeholder="https://maps.app.goo.gl/…" />
+      @if (pointForm.controls.mapUrl.invalid) {
+        <span class="field-error">Use a link that starts with https://</span>
+      }
+    </div>
+    <label class="switch"><input type="checkbox" formControlName="offered" /><span></span> Offer at checkout</label>
+  </form>
+  <div modal-footer>
+    <button type="button" class="btn btn-ghost" (click)="pointFormOpen.set(false)">Cancel</button>
+    <button type="submit" form="point-form" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+  </div>
+</app-modal>

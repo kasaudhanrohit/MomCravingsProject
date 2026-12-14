@@ -21,5 +21,5 @@ export const STORAGE_KEYS = {
 } as const;
 
 /** Bump when seed data changes shape so stale demo data in browsers is reset. */
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 

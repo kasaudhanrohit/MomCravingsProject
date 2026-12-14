@@ -1,4 +1,5 @@
 import { Address, IsoDate, IsoDateTime, MealPeriod } from './common.model';
+import { CodPaymentStatus } from './payment.model';
 
 export type OrderStatus =
   | 'PENDING'
@@ -53,6 +54,8 @@ export interface Order {
   slot: TimeSlot;
   paymentMethod: PaymentMethod;
   paymentId?: string;
+  /** Cash / UPI collected on delivery or at pickup; set to COD_COLLECTED when the order is delivered. */
+  paymentStatus: CodPaymentStatus;
   status: OrderStatus;
   history: OrderStatusEvent[];
   deliveryPersonId?: string;
@@ -72,11 +75,11 @@ export interface PlaceOrderRequest {
   notes?: string;
 }
 
+/** Admin order list (GET /orders): meals scheduled from `from` to `to`, at most 120 days apart. */
 export interface OrderQuery {
-  search?: string;
+  from: IsoDate;
+  to: IsoDate;
   status?: OrderStatus;
-  paymentMethod?: PaymentMethod;
-  fulfilmentType?: FulfilmentType;
-  date?: IsoDate;
-  customerId?: string;
+  /** Matches the order number, customer name or mobile. */
+  search?: string;
 }

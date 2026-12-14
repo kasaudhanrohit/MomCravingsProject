@@ -6,7 +6,7 @@ import { SEED_SETTINGS } from '../../data/settings.data';
 import { BusinessSettings, PickupLocation } from '../../models';
 import { StorageService } from '../../services/storage.service';
 import { SettingsApi } from '../settings.api';
-import { MockCollection, MockDocument, mockCall } from './mock-backend';
+import { MockCollection, MockDocument, apiError, mockCall } from './mock-backend';
 
 @Injectable()
 export class MockSettingsApi extends SettingsApi {
@@ -19,7 +19,12 @@ export class MockSettingsApi extends SettingsApi {
   }
 
   update(settings: BusinessSettings): Observable<BusinessSettings> {
-    return mockCall(() => this.doc.write(settings));
+    return mockCall(() => {
+      if (settings.pickupLocationIds.some((id) => !this.locations.find(id))) {
+        throw apiError(400, 'Unknown pickup point.', 'Validation failed', { pickupLocationIds: 'Unknown pickup point' });
+      }
+      return this.doc.write({ ...settings, pickupLocationIds: [...new Set(settings.pickupLocationIds)] });
+    });
   }
 
   pickupLocations(): Observable<PickupLocation[]> {

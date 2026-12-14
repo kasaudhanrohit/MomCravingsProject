@@ -5,6 +5,8 @@ export const routes: Routes = [
   {
     path: 'admin',
     canMatch: [adminGuard],
+    // Private screens: never indexed (route data is merged down to every admin page).
+    data: { noindex: true },
     loadComponent: () => import('./layouts/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     loadChildren: () => import('./admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },

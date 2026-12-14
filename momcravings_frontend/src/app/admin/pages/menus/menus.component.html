@@ -1,0 +1,155 @@
+<div class="adm-page">
+  <div class="adm-head">
+    <div>
+      <h2>Daily menus</h2>
+      <p>Without a custom menu, customers see the standard menu: every available dish for that meal.</p>
+    </div>
+    <div class="adm-head__actions">
+      <button type="button" class="btn btn-light btn-sm" (click)="shift(-7)" aria-label="Previous week"><i class="bi bi-chevron-left"></i></button>
+      <button type="button" class="btn btn-light btn-sm" (click)="goToday()">Today</button>
+      <button type="button" class="btn btn-light btn-sm" (click)="shift(7)" aria-label="Next week"><i class="bi bi-chevron-right"></i></button>
+    </div>
+  </div>
+  <p class="text-muted mb-0 text-sm">{{ rangeLabel() }}</p>
+
+  @if (data.loading() && !data.data().foods.length) {
+    <app-loader label="Loading menus…" />
+  } @else if (data.error()) {
+    <app-error-state title="Couldn't load menus" [message]="data.error()!" (retry)="data.reload()" />
+  } @else {
+    <div class="days">
+      @for (d of days(); track d.date) {
+        <article class="card day" [class.is-today]="d.isToday" [class.is-closed]="!d.open">
+          <div class="day__head">
+            <div>
+              <strong>{{ day(d.date) }}</strong>
+              @if (d.isToday) {
+                <span class="badge badge--primary">Today</span>
+              }
+            </div>
+            @if (!d.open) {
+              <span class="badge badge--muted">Kitchen closed</span>
+            } @else if (d.menu) {
+              <span class="badge badge--success">Custom</span>
+            } @else {
+              <span class="badge badge--muted">Standard</span>
+            }
+          </div>
+          @if (d.open) {
+            <div class="day__meals">
+              @for (p of periods; track p) {
+                <span>
+                  <i class="bi" [class.bi-sun]="p === 'LUNCH'" [class.bi-moon-stars]="p === 'DINNER'"></i>
+                  {{ p === 'LUNCH' ? 'Lunch' : 'Dinner' }}:
+                  @if (d.menu; as m) {
+                    @let s = slot(m, p);
+                    @if (s.enabled) {
+                      {{ s.foodIds.length }} dishes{{ s.specialFoodIds.length ? ' · ' + s.specialFoodIds.length + ' special' : '' }}
+                    } @else {
+                      not served
+                    }
+                  } @else {
+                    {{ standardCount(p) }} dishes
+                  }
+                </span>
+              }
+            </div>
+            @if (d.menu?.note) {
+              <p class="day__note">“{{ d.menu!.note }}”</p>
+            }
+            <div class="day__foot">
+              <button type="button" class="btn btn-sm" [class.btn-light]="!!d.menu" [class.btn-outline]="!d.menu" (click)="edit(d)">
+                <i class="bi" [class.bi-pencil]="!!d.menu" [class.bi-plus-lg]="!d.menu"></i> {{ d.menu ? 'Edit' : 'Set menu' }}
+              </button>
+              @if (d.menu) {
+                <button type="button" class="btn btn-ghost btn-sm text-danger" (click)="reset(d)">Use standard</button>
+              }
+            </div>
+          } @else {
+            <p class="text-muted text-sm mb-0">Not a working day. Change working days in Business settings.</p>
+          }
+        </article>
+      }
+    </div>
+  }
+</div>
+
+<app-modal [open]="!!editing()" size="lg" [title]="editing() ? 'Menu for ' + day(editing()!.date) : ''" [closeOnBackdrop]="false" (closed)="editing.set(null)">
+  @if (editing(); as m) {
+    <div class="ed">
+      @for (p of periods; track p) {
+        @let s = slot(m, p);
+        <section class="ed__meal">
+          <div class="ed__meal-head">
+            <h4><i class="bi" [class.bi-sun]="p === 'LUNCH'" [class.bi-moon-stars]="p === 'DINNER'"></i> {{ p === 'LUNCH' ? 'Lunch' : 'Dinner' }}</h4>
+            <label class="switch">
+              <input type="checkbox" [checked]="s.enabled" (change)="update(p, { enabled: $any($event.target).checked })" />
+              <span></span> {{ s.enabled ? 'Served' : 'Not served this day' }}
+            </label>
+          </div>
+          @if (s.enabled) {
+            <div class="ed__times">
+              <label class="field">
+                <span class="label">Serve from</span>
+                <input class="input" type="time" [ngModel]="s.serveFrom" (ngModelChange)="update(p, { serveFrom: $event })" />
+              </label>
+              <label class="field">
+                <span class="label">Serve until</span>
+                <input class="input" type="time" [ngModel]="s.serveTo" (ngModelChange)="update(p, { serveTo: $event })" />
+              </label>
+              <label class="field">
+                <span class="label">Orders close at</span>
+                <input class="input" type="time" [ngModel]="s.cutoffTime" (ngModelChange)="update(p, { cutoffTime: $event })" />
+              </label>
+            </div>
+            <div class="row row--between">
+              <span class="text-sm text-muted">{{ s.foodIds.length }} on the menu · tap ★ for today's specials</span>
+              <span class="row">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="selectAll(p, true)">All available</button>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="selectAll(p, false)">Clear</button>
+              </span>
+            </div>
+            <ul class="ed__dishes">
+              @for (f of dishesFor(p); track f.id) {
+                @let on = s.foodIds.includes(f.id);
+                <li class="ed__dish" [class.is-on]="on">
+                  <label>
+                    <input type="checkbox" [checked]="on" (change)="toggleDish(p, f.id)" />
+                    <app-diet-indicator [type]="f.dietType" />
+                    <span>{{ f.name }}</span>
+                    @if (!f.available) {
+                      <span class="badge badge--muted">Sold out</span>
+                    }
+                  </label>
+                  <button
+                    type="button"
+                    class="ed__star"
+                    [class.is-on]="s.specialFoodIds.includes(f.id)"
+                    [disabled]="!on"
+                    (click)="toggleSpecial(p, f.id)"
+                    [attr.aria-label]="'Special: ' + f.name"
+                    [attr.aria-pressed]="s.specialFoodIds.includes(f.id)"
+                  >
+                    <i class="bi" [class.bi-star-fill]="s.specialFoodIds.includes(f.id)" [class.bi-star]="!s.specialFoodIds.includes(f.id)"></i>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+      <label class="field">
+        <span class="label">Note for customers</span>
+        <input class="input" [ngModel]="m.note ?? ''" (ngModelChange)="setNote($event)" maxlength="500" placeholder="e.g. Festive special: Kheer with every thali" />
+      </label>
+      <p class="field-hint mb-0">Default times come from Business settings: lunch {{ settings.settings().lunchFrom | time12 }}–{{ settings.settings().lunchTo | time12 }}, dinner {{ settings.settings().dinnerFrom | time12 }}–{{ settings.settings().dinnerTo | time12 }}.</p>
+      @if (problem()) {
+        <p class="field-error mb-0">{{ problem() }}</p>
+      }
+    </div>
+  }
+  <div modal-footer>
+    <button type="button" class="btn btn-ghost" (click)="editing.set(null)">Cancel</button>
+    <button type="button" class="btn btn-primary" (click)="save()" [disabled]="saving() || !!problem()">{{ saving() ? 'Saving…' : 'Save menu' }}</button>
+  </div>
+</app-modal>

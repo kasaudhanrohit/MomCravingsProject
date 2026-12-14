@@ -6,17 +6,19 @@ import { SEED_SETTINGS } from '../../data/settings.data';
 import { SEED_USERS } from '../../data/users.data';
 import {
   BusinessSettings,
+  CodPaymentStatus,
   CustomerSubscription,
   MealDelivery,
   SkipMealRequest,
   SubscribeRequest,
   SubscriptionPlan,
   SubscriptionPlanUpsertRequest,
+  SubscriptionStatus,
   User,
 } from '../../models';
 import { StorageService } from '../../services/storage.service';
 import { isMealOpen, isMealServed, newId, planPeriods, referenceNumber, scheduleMeals, startClosedReason, toIsoDate } from '../../utils';
-import { SubscriptionApi } from '../subscription.api';
+import { SubscriptionAdminAction, SubscriptionApi } from '../subscription.api';
 import { MockCollection, apiError, mockCall } from './mock-backend';
 
 const LIVE = new Set<CustomerSubscription['status']>(['ACTIVE', 'PAUSED']);
@@ -98,6 +100,7 @@ export class MockSubscriptionApi extends SubscriptionApi {
         status: 'ACTIVE',
         amountPaid: plan.price,
         paymentMethod: request.paymentMethod,
+        paymentStatus: 'COD_PENDING',
         deliveryAddress: address,
         schedule,
         createdAt: now.toISOString(),
@@ -130,46 +133,50 @@ export class MockSubscriptionApi extends SubscriptionApi {
   }
 
   pause(customerId: string, id: string): Observable<CustomerSubscription> {
-    return this.change(customerId, id, (sub, settings, now) => {
-      requireStatus(sub, 'ACTIVE', 'Only an active subscription can be paused.');
-      const kept = dropUpcoming(sub, settings, now);
-      if (kept.length === sub.schedule.length) {
-        throw apiError(409, 'There are no upcoming meals left to pause.', 'Nothing to pause');
-      }
-      return { ...withSchedule(sub, kept), status: 'PAUSED', pausedOn: toIsoDate(now) };
-    });
+    return this.change(customerId, id, pause);
   }
 
   resume(customerId: string, id: string): Observable<CustomerSubscription> {
-    return this.change(customerId, id, (sub, settings, now) => {
-      requireStatus(sub, 'PAUSED', 'Only a paused subscription can be resumed.');
-      const owed = sub.totalMeals - sub.schedule.filter((m) => m.status !== 'SKIPPED').length;
-      const today = toIsoDate(now);
-      const last = sub.schedule[sub.schedule.length - 1];
-      const afterLast = !!last && last.date >= today;
-      const added = scheduleMeals(settings, sub.mealType, afterLast ? last.date : today, afterLast ? last.period : null, owed, now);
-      return { ...withSchedule(sub, [...sub.schedule, ...added]), status: 'ACTIVE', pausedOn: undefined };
-    });
+    return this.change(customerId, id, resume);
   }
 
   cancel(customerId: string, id: string): Observable<CustomerSubscription> {
-    return this.change(customerId, id, (sub, settings, now) => {
-      if (!LIVE.has(sub.status) && sub.status !== 'PENDING') {
-        throw apiError(409, 'This subscription has already ended.', "Subscription can't be cancelled");
-      }
-      return { ...withSchedule(sub, dropUpcoming(sub, settings, now)), status: 'CANCELLED', pausedOn: undefined };
+    return this.change(customerId, id, cancel);
+  }
+
+  listAll(status?: SubscriptionStatus): Observable<CustomerSubscription[]> {
+    return mockCall(() => {
+      const settings = this.settings();
+      const now = new Date();
+      return this.subs
+        .all()
+        .map((s) => this.subs.update(s.id, settle(s, settings, now)))
+        .filter((s) => !status || s.status === status)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 1000);
     });
   }
 
-  /** Loads the customer's own subscription, settles it, applies the change and stores the result. */
+  adminAction(id: string, action: SubscriptionAdminAction): Observable<CustomerSubscription> {
+    return this.change(null, id, { pause, resume, cancel }[action]);
+  }
+
+  setPaymentStatus(id: string, paymentStatus: CodPaymentStatus): Observable<CustomerSubscription> {
+    return this.change(null, id, (sub) => ({ ...sub, paymentStatus }));
+  }
+
+  /**
+   * Loads the subscription (the customer's own, or any for the admin when customerId is null), settles it,
+   * applies the change and stores the result.
+   */
   private change(
-    customerId: string,
+    customerId: string | null,
     id: string,
     apply: (sub: CustomerSubscription, settings: BusinessSettings, now: Date) => CustomerSubscription,
   ): Observable<CustomerSubscription> {
     return mockCall(() => {
       const existing = this.subs.find(id);
-      if (!existing || existing.customerId !== customerId) {
+      if (!existing || (customerId !== null && existing.customerId !== customerId)) {
         throw apiError(404, 'Subscription not found.', 'Not found');
       }
       const settings = this.settings();
@@ -226,4 +233,31 @@ function requireStatus(sub: CustomerSubscription, status: CustomerSubscription['
   if (sub.status !== status) {
     throw apiError(409, detail, 'Not allowed');
   }
+}
+
+function pause(sub: CustomerSubscription, settings: BusinessSettings, now: Date): CustomerSubscription {
+  requireStatus(sub, 'ACTIVE', 'Only an active subscription can be paused.');
+  const kept = dropUpcoming(sub, settings, now);
+  if (kept.length === sub.schedule.length) {
+    throw apiError(409, 'There are no upcoming meals left to pause.', 'Nothing to pause');
+  }
+  return { ...withSchedule(sub, kept), status: 'PAUSED', pausedOn: toIsoDate(now) };
+}
+
+/** Schedules the meals still owed from the next open meal after the last one kept. */
+function resume(sub: CustomerSubscription, settings: BusinessSettings, now: Date): CustomerSubscription {
+  requireStatus(sub, 'PAUSED', 'Only a paused subscription can be resumed.');
+  const owed = sub.totalMeals - sub.schedule.filter((m) => m.status !== 'SKIPPED').length;
+  const today = toIsoDate(now);
+  const last = sub.schedule[sub.schedule.length - 1];
+  const afterLast = !!last && last.date >= today;
+  const added = scheduleMeals(settings, sub.mealType, afterLast ? last.date : today, afterLast ? last.period : null, owed, now);
+  return { ...withSchedule(sub, [...sub.schedule, ...added]), status: 'ACTIVE', pausedOn: undefined };
+}
+
+function cancel(sub: CustomerSubscription, settings: BusinessSettings, now: Date): CustomerSubscription {
+  if (!LIVE.has(sub.status) && sub.status !== 'PENDING') {
+    throw apiError(409, 'This subscription has already ended.', "Subscription can't be cancelled");
+  }
+  return { ...withSchedule(sub, dropUpcoming(sub, settings, now)), status: 'CANCELLED', pausedOn: undefined };
 }
