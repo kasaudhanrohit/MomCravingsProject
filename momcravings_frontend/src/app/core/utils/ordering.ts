@@ -1,4 +1,4 @@
-import { BusinessSettings, IsoDate, MealPeriod, MealType, TimeSlot, Weekday } from '../models';
+import { BusinessSettings, IsoDate, MealPeriod, MealType, Order, TimeSlot, Weekday } from '../models';
 import { addDays, atTime, formatTime, parseIsoDate, toIsoDate } from './date';
 
 /**
@@ -42,15 +42,41 @@ export function closedReason(settings: BusinessSettings, date: IsoDate, period: 
   if (date < today || date >= toIsoDate(addDays(parseIsoDate(today), ORDER_DAYS_AHEAD))) {
     return `Orders can be scheduled from today up to ${ORDER_DAYS_AHEAD - 1} days ahead.`;
   }
-  const day = parseIsoDate(date).getDay();
-  if (!settings.workingDays.includes(WEEKDAYS[day])) {
-    return `Our kitchen is closed on ${WEEKDAY_NAMES[day]}s.`;
+  if (!isWorkingDay(settings, date)) {
+    return `Our kitchen is closed on ${weekdayName(date)}s.`;
   }
   const cutoff = cutoffOf(settings, period);
-  if (now >= atTime(date, cutoff)) {
+  if (now >= cutoffAt(settings, date, period)) {
     return `Orders for ${period.toLowerCase()} on ${date} closed at ${formatTime(cutoff)}.`;
   }
   return null;
+}
+
+export function isWorkingDay(settings: BusinessSettings, date: IsoDate): boolean {
+  return settings.workingDays.includes(WEEKDAYS[parseIsoDate(date).getDay()]);
+}
+
+/** "Sunday" for a Sunday date. */
+export function weekdayName(date: IsoDate): string {
+  return WEEKDAY_NAMES[parseIsoDate(date).getDay()];
+}
+
+/** When the meal on that date stops taking orders and changes: the kitchen starts cooking. */
+export function cutoffAt(settings: BusinessSettings, date: IsoDate, period: MealPeriod): Date {
+  return atTime(date, cutoffOf(settings, period));
+}
+
+/** When the meal window on that date ends (lunchTo / dinnerTo). */
+export function windowEndAt(settings: BusinessSettings, date: IsoDate, period: MealPeriod): Date {
+  return atTime(date, period === 'LUNCH' ? settings.lunchTo : settings.dinnerTo);
+}
+
+/**
+ * Whether the customer can still cancel: the kitchen hasn't confirmed past PENDING / CONFIRMED and the
+ * meal's cut-off hasn't passed. Same rule as the API's OrderService.cancel().
+ */
+export function canCancelOrder(settings: BusinessSettings, order: Order, now = new Date()): boolean {
+  return (order.status === 'PENDING' || order.status === 'CONFIRMED') && now < cutoffAt(settings, order.scheduledDate, order.slot.period);
 }
 
 /** Working days from today that still have at least one meal open for ordering. */

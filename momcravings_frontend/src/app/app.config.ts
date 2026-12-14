@@ -28,6 +28,9 @@ import { environment } from '../environments/environment';
 
 registerLocaleData(localeEnIn);
 
+/** Longest the browser waits for the business settings at startup. */
+const BROWSER_SETTINGS_WAIT_MS = 60_000;
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -61,7 +64,11 @@ export const appConfig: ApplicationConfig = {
         // Seed settings are used; real values load per request or in the browser.
         return;
       }
-      return firstValueFrom(inject(SettingsService).load());
+      // In the browser the splash screen (index.html) stays up until this resolves. A sleeping Render
+      // instance can take close to a minute to answer; after BROWSER_SETTINGS_WAIT_MS the seed
+      // settings are used. On the server, serverUrlInterceptor's shorter timeout applies.
+      const browser = isPlatformBrowser(inject(PLATFORM_ID));
+      return firstValueFrom(inject(SettingsService).load(browser ? BROWSER_SETTINGS_WAIT_MS : undefined));
     }),
   ],
 };

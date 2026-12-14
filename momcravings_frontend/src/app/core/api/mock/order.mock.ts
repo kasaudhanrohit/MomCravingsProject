@@ -8,7 +8,7 @@ import { SEED_SETTINGS } from '../../data/settings.data';
 import { SEED_USERS } from '../../data/users.data';
 import { BusinessSettings, Coupon, FoodItem, Order, OrderItem, PickupLocation, PlaceOrderRequest, User } from '../../models';
 import { StorageService } from '../../services/storage.service';
-import { closedReason, deliveryChargeFor, evaluateCoupon, findSlot, newId, referenceNumber, servedIn } from '../../utils';
+import { canCancelOrder, closedReason, deliveryChargeFor, evaluateCoupon, findSlot, newId, referenceNumber, servedIn } from '../../utils';
 import { OrderApi } from '../order.api';
 import { MockCollection, apiError, mockCall } from './mock-backend';
 
@@ -126,6 +126,46 @@ export class MockOrderApi extends OrderApi {
       }
       return this.orders.insert(order);
     });
+  }
+
+  mine(customerId: string): Observable<Order[]> {
+    return mockCall(() =>
+      this.orders
+        .all()
+        .filter((o) => o.customerId === customerId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    );
+  }
+
+  get(customerId: string, orderId: string): Observable<Order> {
+    return mockCall(() => this.own(customerId, orderId));
+  }
+
+  cancel(customerId: string, orderId: string): Observable<Order> {
+    return mockCall(() => {
+      const order = this.own(customerId, orderId);
+      if (order.status !== 'PENDING' && order.status !== 'CONFIRMED') {
+        throw apiError(409, `This order is already ${order.status.toLowerCase().replace(/_/g, ' ')}.`, "Order can't be cancelled");
+      }
+      const settings: BusinessSettings = { ...SEED_SETTINGS, ...this.storage.get<BusinessSettings>(STORAGE_KEYS.settings) };
+      if (!canCancelOrder(settings, order)) {
+        throw apiError(409, 'The kitchen has started preparing this meal. Please call us if you need to change it.', "Order can't be cancelled");
+      }
+      const at = new Date().toISOString();
+      return this.orders.update(order.id, {
+        status: 'CANCELLED',
+        history: [...order.history, { status: 'CANCELLED', at, note: 'Cancelled by customer' }],
+      });
+    });
+  }
+
+  /** Someone else's order is reported as not found, like the API. */
+  private own(customerId: string, orderId: string): Order {
+    const order = this.orders.find(orderId);
+    if (!order || order.customerId !== customerId) {
+      throw apiError(404, 'Order not found.', 'Not found');
+    }
+    return order;
   }
 
   private read<T>(key: string, seed: T): T {

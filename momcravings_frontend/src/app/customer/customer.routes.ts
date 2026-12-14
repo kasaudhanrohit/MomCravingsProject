@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from '../core/guards/auth.guards';
-import { plannedRoute } from '../shared/route-helpers';
 
 export const CUSTOMER_ROUTES: Routes = [
   {
@@ -91,11 +90,32 @@ export const CUSTOMER_ROUTES: Routes = [
     loadComponent: () => import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
   },
 
-  // Phase 4
-  plannedRoute('my-orders', 'My Orders', 'Phase 4', { canActivate: [authGuard] }),
-  plannedRoute('my-orders/:id', 'Order Details', 'Phase 4', { canActivate: [authGuard] }),
-  plannedRoute('subscriptions', 'Tiffin Subscription Plans', 'Phase 4', {
-    description: 'Weekly and monthly homemade tiffin subscription plans for lunch and dinner in Noida. Fresh, affordable, home-style meals every day.',
-  }),
-  plannedRoute('my-subscriptions', 'My Subscriptions', 'Phase 4', { canActivate: [authGuard] }),
+  {
+    path: 'my-orders',
+    title: 'My Orders',
+    data: { noindex: true, description: 'Track your MomCravings orders and see your order history.' },
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/my-orders/my-orders.component').then((m) => m.MyOrdersComponent),
+  },
+  {
+    path: 'my-orders/:id',
+    // Replaced by the order number once it loads (page header).
+    title: 'Order Details',
+    data: { noindex: true, description: 'Status, items and delivery details of your MomCravings order.' },
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/order-details/order-details.component').then((m) => m.OrderDetailsComponent),
+  },
+  {
+    path: 'subscriptions',
+    title: 'Tiffin Subscription Plans – Weekly & Monthly',
+    data: { description: 'Weekly and monthly homemade tiffin subscription plans for lunch and dinner in Noida. Fresh, affordable, home-style meals every working day with free delivery.' },
+    loadComponent: () => import('./pages/subscriptions/subscriptions.component').then((m) => m.SubscriptionsComponent),
+  },
+  {
+    path: 'my-subscriptions',
+    title: 'My Subscriptions',
+    data: { noindex: true, description: 'Manage your MomCravings tiffin subscription: upcoming meals, skip, pause or cancel.' },
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/my-subscriptions/my-subscriptions.component').then((m) => m.MySubscriptionsComponent),
+  },
 ];

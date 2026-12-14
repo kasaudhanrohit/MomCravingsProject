@@ -1,0 +1,143 @@
+@let o = order.data();
+<app-page-header
+  [title]="o ? 'Order ' + o.orderNumber : 'Order details'"
+  [subtitle]="o ? (o.fulfilmentType === 'DELIVERY' ? 'Delivery' : 'Pickup') + ' on ' + longDate(o.scheduledDate) + ', ' + o.slot.label : ''"
+  [crumbs]="[{ label: 'My Orders', link: '/my-orders' }, { label: o?.orderNumber ?? 'Order' }]"
+>
+  @if (o) {
+    <app-status-badge [status]="o.status" />
+  }
+</app-page-header>
+
+<div class="container details">
+  @if (order.loading() && !o) {
+    <app-loader label="Loading order…" />
+  } @else if (order.error()) {
+    <app-error-state title="Couldn't load this order" [message]="order.error()!" (retry)="order.reload()" />
+    <p class="text-center"><a routerLink="/my-orders" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Back to my orders</a></p>
+  } @else if (o) {
+    <div class="details__grid">
+      <div class="details__main">
+        <!-- Progress -->
+        <section class="card card-body" aria-labelledby="progress-title">
+          <h2 id="progress-title">Order status</h2>
+          @if (o.status === 'CANCELLED') {
+            <p class="note note--error"><i class="bi bi-x-circle"></i> This order was cancelled. You haven't been charged.</p>
+          } @else {
+            <ol class="steps">
+              @for (s of steps(); track s.status) {
+                <li class="step step--{{ s.state }}" [attr.aria-current]="s.state === 'current' ? 'step' : null">
+                  <span class="step__dot"><i class="bi {{ s.state === 'done' ? 'bi-check-lg' : s.icon }}"></i></span>
+                  <span class="step__label">{{ s.label }}</span>
+                </li>
+              }
+            </ol>
+          }
+
+          <h3 class="mt-4">History</h3>
+          <ul class="timeline">
+            @for (e of history(); track $index) {
+              <li>
+                <strong>{{ statusLabel(e.status) }}</strong>
+                <span class="text-muted text-sm">{{ dateTime(e.at) }}</span>
+                @if (e.note) {
+                  <span class="text-sm">{{ e.note }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+
+        <!-- Items -->
+        <section class="card card-body" aria-labelledby="items-title">
+          <h2 id="items-title">Items</h2>
+          <ul class="items">
+            @for (i of o.items; track i.foodId) {
+              <li>
+                <span>{{ i.name }} <small class="text-muted">× {{ i.quantity }} · {{ i.unitPrice | inr }} each</small></span>
+                <span>{{ i.lineTotal | inr }}</span>
+              </li>
+            }
+          </ul>
+          <dl class="bill">
+            <div><dt>Item total</dt><dd>{{ o.subtotal | inr }}</dd></div>
+            @if (o.discount) {
+              <div class="bill__discount"><dt>Coupon {{ o.couponCode }}</dt><dd>− {{ o.discount | inr }}</dd></div>
+            }
+            <div>
+              <dt>{{ o.fulfilmentType === 'DELIVERY' ? 'Delivery charge' : 'Pickup' }}</dt>
+              <dd>{{ o.deliveryCharge ? (o.deliveryCharge | inr) : 'FREE' }}</dd>
+            </div>
+            <div class="bill__total"><dt>Total</dt><dd>{{ o.total | inr }}</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <aside class="details__side">
+        <section class="card card-body" aria-labelledby="info-title">
+          <h2 id="info-title" class="visually-hidden">Delivery and payment</h2>
+          <dl class="facts">
+            <div>
+              <dt><i class="bi bi-calendar-event"></i> {{ o.fulfilmentType === 'DELIVERY' ? 'Delivery' : 'Pickup' }}</dt>
+              <dd>{{ longDate(o.scheduledDate) }}<br />{{ o.slot.label }}</dd>
+            </div>
+            <div>
+              @if (o.deliveryAddress; as a) {
+                <dt><i class="bi bi-geo-alt"></i> Deliver to · {{ a.label }}</dt>
+                <dd>{{ a.line1 }}@if (a.line2) {, {{ a.line2 }}}@if (a.landmark) {, near {{ a.landmark }}}<br />{{ a.city }} – {{ a.pincode }}</dd>
+              } @else {
+                <dt><i class="bi bi-shop"></i> Pick up from</dt>
+                <dd>
+                  @if (pickup(); as l) {
+                    {{ l.name }}<br />{{ l.address }}
+                  } @else {
+                    Your chosen pickup point
+                  }
+                </dd>
+              }
+            </div>
+            <div>
+              <dt><i class="bi bi-cash-coin"></i> Payment</dt>
+              <dd>
+                @if (o.paymentMethod === 'COD') {
+                  Cash / UPI {{ o.fulfilmentType === 'DELIVERY' ? 'on delivery' : 'at pickup' }}
+                } @else {
+                  Paid online
+                }
+              </dd>
+            </div>
+            @if (o.notes) {
+              <div>
+                <dt><i class="bi bi-chat-left-text"></i> Notes for the kitchen</dt>
+                <dd>{{ o.notes }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        <section class="card card-body actions">
+          <button type="button" class="btn btn-primary btn-block" [disabled]="reordering()" (click)="reorder()">
+            @if (reordering()) {
+              <app-loader [inline]="true" /> Adding…
+            } @else {
+              <i class="bi bi-arrow-repeat"></i> Order again
+            }
+          </button>
+          @if (canCancel()) {
+            <button type="button" class="btn btn-outline btn-block btn-danger-outline" [disabled]="cancelling()" (click)="cancel()">
+              @if (cancelling()) {
+                <app-loader [inline]="true" /> Cancelling…
+              } @else {
+                <i class="bi bi-x-circle"></i> Cancel order
+              }
+            </button>
+            <p class="text-sm text-muted">You can cancel until the {{ o.slot.period === 'LUNCH' ? 'lunch' : 'dinner' }} cut-off on the day.</p>
+          }
+          <a class="btn btn-ghost btn-block" [href]="settings.whatsappHref()" target="_blank" rel="noopener">
+            <i class="bi bi-whatsapp"></i> Need help? WhatsApp us
+          </a>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

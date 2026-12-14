@@ -1,0 +1,78 @@
+<app-page-header
+  title="Tiffin Subscription Plans"
+  subtitle="Fresh homemade lunch or dinner every working day, delivered free. Skip, pause or cancel whenever you need to."
+  [crumbs]="[{ label: 'Subscriptions' }]"
+>
+  <a routerLink="/my-subscriptions" class="btn btn-outline"><i class="bi bi-calendar2-week"></i> My subscriptions</a>
+</app-page-header>
+
+<section class="section">
+  <div class="container">
+    <div class="toggle" role="tablist" aria-label="Plan duration">
+      <button type="button" role="tab" [attr.aria-selected]="duration() === 'WEEKLY'" [class.is-active]="duration() === 'WEEKLY'" (click)="duration.set('WEEKLY')">Weekly</button>
+      <button type="button" role="tab" [attr.aria-selected]="duration() === 'MONTHLY'" [class.is-active]="duration() === 'MONTHLY'" (click)="duration.set('MONTHLY')">
+        Monthly <span class="badge badge--success">Save more</span>
+      </button>
+    </div>
+
+    @if (plans.loading() && !plans.data().length) {
+      <app-loader label="Loading plans…" />
+    } @else if (plans.error()) {
+      <app-error-state [message]="plans.error()!" (retry)="plans.reload()" />
+    } @else {
+      <div class="grid grid--3 plans">
+        @for (p of shown(); track p.id) {
+          <app-plan-card [plan]="p" />
+        } @empty {
+          <p class="text-center text-muted">No {{ duration() === 'WEEKLY' ? 'weekly' : 'monthly' }} plans right now. Please check the other tab.</p>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<section class="section section--cream">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2>Your tiffin, sorted in four steps</h2>
+    </div>
+    <ol class="how">
+      <li><span><i class="bi bi-ui-checks-grid"></i></span><h3>Pick a plan</h3><p>Lunch, dinner or both, for a week or a month.</p></li>
+      <li><span><i class="bi bi-calendar-check"></i></span><h3>Choose a start date</h3><p>Start today or any day in the next two weeks.</p></li>
+      <li><span><i class="bi bi-truck"></i></span><h3>Meals arrive daily</h3><p>Hot, home-style food on every working day, with free delivery.</p></li>
+      <li><span><i class="bi bi-sliders"></i></span><h3>Stay flexible</h3><p>Skip a meal, pause or cancel from My Subscriptions.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container faq">
+    <div class="section-head">
+      <span class="eyebrow">Questions</span>
+      <h2>Good to know</h2>
+    </div>
+    <details>
+      <summary>Can I skip a meal?</summary>
+      <p>Yes. Skip any upcoming meal before its cut-off ({{ cutoffs().lunch }} for lunch, {{ cutoffs().dinner }} for dinner) and we add a meal at the end of your plan, so you never lose one.</p>
+    </details>
+    <details>
+      <summary>What happens when I pause?</summary>
+      <p>Your upcoming meals are put on hold. Resume whenever you're back and the remaining meals are scheduled again from the next working day.</p>
+    </details>
+    <details>
+      <summary>How do I pay?</summary>
+      <p>Pay in cash or UPI when your first meal arrives. Online payment is coming soon.</p>
+    </details>
+    <details>
+      <summary>Which days do you deliver?</summary>
+      <p>Every day our kitchen is open: {{ settings.settings().workingDays.length }} days a week. Meals aren't scheduled on days the kitchen is closed.</p>
+    </details>
+    <details>
+      <summary>Can I cancel?</summary>
+      <p>Yes, any time from My Subscriptions. Meals already being prepared are still delivered. For anything else, <a routerLink="/contact">contact us</a>.</p>
+    </details>
+  </div>
+</section>
+
+<app-subscribe-dialog [plan]="selected()" (closed)="closeDialog()" (subscribed)="onSubscribed($event)" />

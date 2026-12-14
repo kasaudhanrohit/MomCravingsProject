@@ -141,12 +141,39 @@ All mock data lives under `localStorage` keys prefixed with `mc.`. To reset it, 
 | 1 | Project setup, architecture, theme, shared components, layouts, routing, mock auth + login | ✅ Done |
 | 2 | Homepage, menu, lunch/dinner, food details, cart, about, contact | ✅ Done |
 | 3 | Checkout, registration, forgot password, profile | ✅ Done |
-| 4 | My orders, subscription plans, my subscriptions | ⏳ |
+| 4 | My orders, subscription plans, my subscriptions | ✅ Done |
 | 5 | Admin dashboard and all management modules | ⏳ |
 | 6 | Validation, responsiveness and testing pass | ⏳ |
 | 7 | Documentation and REST API contract | ⏳ |
 
 Routes for later phases already exist and show a placeholder page, so no link is dead in the meantime.
+
+### Orders and subscriptions (Phase 4)
+
+`core/utils/subscription.ts` and `canCancelOrder()` in `core/utils/ordering.ts` decide what the customer screens offer; the API applies the same rules in `SubscriptionRules.java`, `CustomerSubscription.java` and `OrderService.java` and has the final say. Keep them in step.
+
+- **My orders** lists the customer's latest 100 orders with status filters. **Order details** shows a progress tracker, the status history and the bill.
+- An order can be cancelled while it is Pending or Confirmed and before that meal's cut-off time. After the cut-off the kitchen is cooking; customers are pointed to WhatsApp.
+- **Order again** puts the dishes back in the cart at today's prices and leaves out any that are sold out.
+- A subscription starts on a working day from today up to 13 days ahead, and its meals are scheduled on working days only (lunch then dinner for Lunch + Dinner plans). Meals already past their cut-off are left out, so starting today after the lunch cut-off begins with tomorrow's lunch.
+- A customer can hold only one live (active or paused) subscription per meal: a lunch plan and a dinner plan can run together, but not two lunch plans.
+- **Skip** a meal before its cut-off: it is marked skipped and one meal is added at the end of the plan.
+- **Pause** removes the upcoming meals (those still before their cut-off). **Resume** schedules the meals still owed from the next open meal. The "pause up to N days" limits in plan benefits aren't enforced yet.
+- **Cancel** removes the upcoming meals; meals already being prepared are still delivered.
+- Payment is cash / UPI with the first meal (`amountPaid` holds the plan price). Online payment is not available yet.
+- Until delivery tracking arrives in Phase 5, a scheduled meal counts as delivered once its meal window (`lunchTo` / `dinnerTo`) has ended, and an active subscription with no meals left becomes Expired. The API does this whenever subscriptions are read.
+
+API endpoints (customer taken from the token):
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/orders/my` | Latest orders, newest first |
+| GET | `/orders/my/{id}` | One order (404 for someone else's) |
+| POST | `/orders/my/{id}/cancel` | Cancel (409 when no longer allowed) |
+| POST | `/subscriptions` | Subscribe: `{planId, startDate, addressId, paymentMethod}` |
+| GET | `/subscriptions/my`, `/subscriptions/my/{id}` | Own subscriptions |
+| POST | `/subscriptions/my/{id}/skip` | Skip a meal: `{date, period}` |
+| POST | `/subscriptions/my/{id}/pause`, `/resume`, `/cancel` | Change status |
 
 ### Registration (email OTP)
 

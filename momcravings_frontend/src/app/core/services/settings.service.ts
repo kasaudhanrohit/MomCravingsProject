@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { Observable, catchError, of, tap } from 'rxjs';
+import { Observable, catchError, of, tap, timeout } from 'rxjs';
 import { SettingsApi } from '../api/settings.api';
 import { SEED_SETTINGS } from '../data/settings.data';
 import { BusinessSettings, PickupLocation } from '../models';
@@ -27,9 +27,13 @@ export class SettingsService {
     this.sanitizer.bypassSecurityTrustResourceUrl(`https://maps.google.com/maps?q=${this.encodedAddress()}&z=16&output=embed`),
   );
 
-  /** Called once at startup; falls back to seed defaults if loading fails. */
-  load(): Observable<BusinessSettings> {
-    return this.api.get().pipe(
+  /**
+   * Called once at startup; falls back to seed defaults if loading fails or takes longer than
+   * `maxWaitMs` (when given), so the splash screen can't stay up forever.
+   */
+  load(maxWaitMs?: number): Observable<BusinessSettings> {
+    const request = this.api.get();
+    return (maxWaitMs ? request.pipe(timeout(maxWaitMs)) : request).pipe(
       tap((s) => this._settings.set(s)),
       catchError(() => of(this._settings())),
     );

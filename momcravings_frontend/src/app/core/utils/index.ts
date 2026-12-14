@@ -6,3 +6,4 @@ export * from './pricing';
 export * from './food-query';
 export * from './loadable';
 export * from './ordering';
+export * from './subscription';

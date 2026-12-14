@@ -21,10 +21,61 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap"
     rel="stylesheet">
+  <link rel="preload" as="image" href="images/brand/logo-mark.webp">
+  <!--
+    Splash screen shown while the app starts (scripts download, business settings load from the API,
+    which can take up to a minute while the Render instance wakes up). Plain HTML/CSS so it shows
+    before Angular runs; main.ts removes it once the app has started.
+    - Browser-rendered pages (empty <app-root>): shown straight away.
+    - Server-rendered pages: content is already visible, so it fades in only if startup is slow.
+  -->
+  <style>
+    .mc-splash {
+      position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; padding: 24px; text-align: center; background: #fff7ed; color: #292524;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      opacity: 0; visibility: hidden; animation: mc-splash-in 0.3s ease-out 1.2s forwards;
+    }
+    app-root:empty + .mc-splash { animation-delay: 0s; }
+    .mc-splash.mc-splash--done { animation: none; opacity: 0; visibility: hidden; }
+    .mc-splash__pot { position: relative; width: 132px; height: 132px; display: grid; place-items: center; margin-top: 28px; border-radius: 50%; background: #fde6d3; box-shadow: 0 10px 30px rgba(232, 121, 54, 0.18); }
+    .mc-splash__pot img { width: 92px; height: 92px; object-fit: contain; animation: mc-bob 1.6s ease-in-out infinite; }
+    .mc-splash__steam { position: absolute; bottom: 100%; left: 50%; width: 60px; height: 44px; margin-left: -30px; }
+    .mc-splash__steam span { position: absolute; bottom: 0; width: 8px; height: 26px; border-radius: 8px; background: linear-gradient(to top, rgba(232, 121, 54, 0.55), rgba(232, 121, 54, 0)); opacity: 0; animation: mc-steam 2.1s ease-in infinite; }
+    .mc-splash__steam span:nth-child(1) { left: 8px; }
+    .mc-splash__steam span:nth-child(2) { left: 26px; height: 32px; animation-delay: 0.7s; }
+    .mc-splash__steam span:nth-child(3) { left: 44px; animation-delay: 1.4s; }
+    .mc-splash__name { margin: 6px 0 0; font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif; font-weight: 700; font-size: 1.6rem; letter-spacing: 0.01em; }
+    .mc-splash__name b { color: #e87936; font-weight: 700; }
+    .mc-splash__bar { width: 180px; height: 5px; border-radius: 999px; background: #fbead6; overflow: hidden; }
+    .mc-splash__bar span { display: block; width: 40%; height: 100%; border-radius: inherit; background: #287a4b; animation: mc-slide 1.3s ease-in-out infinite; }
+    .mc-splash__msg { margin: 0; color: #78716c; font-size: 0.95rem; }
+    .mc-splash__slow { margin: 0; max-width: 320px; color: #78716c; font-size: 0.85rem; opacity: 0; animation: mc-splash-in 0.4s ease-out 6s forwards; }
+    @keyframes mc-splash-in { to { opacity: 1; visibility: visible; } }
+    @keyframes mc-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+    @keyframes mc-steam { 0% { transform: translateY(6px) scaleY(0.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-26px) scaleY(1.1); opacity: 0; } }
+    @keyframes mc-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .mc-splash__pot img, .mc-splash__steam span, .mc-splash__bar span { animation: none; }
+      .mc-splash__steam span { opacity: 0.6; }
+      .mc-splash__bar span { width: 100%; }
+    }
+  </style>
+  <noscript><style>.mc-splash { display: none !important; }</style></noscript>
 </head>
 
 <body>
   <app-root></app-root>
+  <div id="mc-splash" class="mc-splash" data-nosnippet role="status" aria-live="polite" aria-label="Loading MomCravings">
+    <div class="mc-splash__pot" aria-hidden="true">
+      <div class="mc-splash__steam"><span></span><span></span><span></span></div>
+      <img src="images/brand/logo-mark.webp" alt="" width="92" height="92">
+    </div>
+    <p class="mc-splash__name">Mom<b>Cravings</b></p>
+    <div class="mc-splash__bar" aria-hidden="true"><span></span></div>
+    <p class="mc-splash__msg">Cooking up something delicious…</p>
+    <p class="mc-splash__slow">Waking up our kitchen… the first visit can take up to a minute.</p>
+  </div>
 </body>
 
 </html>

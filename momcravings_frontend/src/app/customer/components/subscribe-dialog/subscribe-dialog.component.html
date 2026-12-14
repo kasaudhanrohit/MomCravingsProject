@@ -1,0 +1,90 @@
+@let p = plan();
+<app-modal [open]="!!p && !addressDialogOpen()" [title]="p ? 'Subscribe to ' + p.name : ''" size="md" [closeOnBackdrop]="!saving()" (closed)="closed.emit()">
+  @if (p) {
+    <div class="plan">
+      <div>
+        <strong>{{ p.name }}</strong>
+        <span class="text-muted text-sm">{{ mealLabel[p.mealType] }} · {{ p.totalMeals }} meals</span>
+      </div>
+      <strong class="plan__price">{{ p.price | inr }}</strong>
+    </div>
+
+    @if (!auth.currentUser()) {
+      <div class="signin">
+        <i class="bi bi-person-circle"></i>
+        <p>Sign in or create an account to subscribe. We'll bring you right back to this plan.</p>
+        <div class="row">
+          <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }">Sign in</a>
+          <a class="btn btn-outline" routerLink="/register">Create account</a>
+        </div>
+      </div>
+    } @else {
+      <h4>Start date</h4>
+      @if (dates().length) {
+        <div class="dates" role="radiogroup" aria-label="Start date">
+          @for (d of dates(); track d) {
+            @let l = dateLabel(d);
+            <button type="button" role="radio" class="date" [class.is-active]="startDate() === d" [attr.aria-checked]="startDate() === d" (click)="startDate.set(d)">
+              <span>{{ l.day }}</span><strong>{{ l.date }}</strong>
+            </button>
+          }
+        </div>
+        @if (preview(); as pv) {
+          <p class="text-sm text-muted">
+            First meal {{ longDate(pv.first.date) }} ({{ pv.first.period === 'LUNCH' ? 'lunch' : 'dinner' }}), last meal {{ longDate(pv.last.date) }}.
+            Meals come on working days only.
+          </p>
+        }
+      } @else {
+        <p class="note note--warn"><i class="bi bi-clock-history"></i> We aren't starting new subscriptions in the next two weeks. Please check back soon.</p>
+      }
+
+      <div class="row row--between">
+        <h4>Deliver to</h4>
+        @if (addresses().length) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="addressDialogOpen.set(true)"><i class="bi bi-plus-lg"></i> New address</button>
+        }
+      </div>
+      @if (addresses().length) {
+        <div class="choices" role="radiogroup" aria-label="Delivery address">
+          @for (a of addresses(); track a.id) {
+            <label class="choice" [class.is-active]="addressId() === a.id">
+              <input type="radio" name="sub-address" [value]="a.id" [checked]="addressId() === a.id" (change)="addressId.set(a.id)" />
+              <span>
+                <strong>{{ a.label }}</strong>
+                <small>{{ a.line1 }}@if (a.line2) {, {{ a.line2 }}}, {{ a.city }} – {{ a.pincode }}</small>
+              </span>
+            </label>
+          }
+        </div>
+      } @else {
+        <div class="blank">
+          <p>Add the address where your tiffin should arrive.</p>
+          <button type="button" class="btn btn-primary btn-sm" (click)="addressDialogOpen.set(true)"><i class="bi bi-plus-lg"></i> Add delivery address</button>
+        </div>
+      }
+
+      <h4>Payment</h4>
+      <p class="pay"><i class="bi bi-cash-coin"></i> Pay {{ p.price | inr }} in cash or UPI with your first meal. Online payment is coming soon.</p>
+
+      @if (errorMessage()) {
+        <p class="note note--error" role="alert"><i class="bi bi-exclamation-circle"></i> {{ errorMessage() }}</p>
+      }
+    }
+  }
+
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closed.emit()">Cancel</button>
+    @if (auth.currentUser()) {
+      <button type="button" class="btn btn-primary" [disabled]="!startDate() || !addressId() || saving()" (click)="submit()">
+        @if (saving()) {
+          <app-loader [inline]="true" /> Subscribing…
+        } @else {
+          Subscribe · {{ p?.price ?? 0 | inr }}
+        }
+      </button>
+    }
+  </ng-container>
+</app-modal>
+
+<app-address-dialog [open]="addressDialogOpen()" (saved)="onAddressSaved($event)" (closed)="addressDialogOpen.set(false)" />

@@ -1,0 +1,92 @@
+<app-page-header title="My Subscriptions" subtitle="See what's coming, skip a meal or pause when you're away." [crumbs]="[{ label: 'My Subscriptions' }]">
+  <a routerLink="/subscriptions" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New subscription</a>
+</app-page-header>
+
+<div class="container subs">
+  @if (subs.loading() && !subs.data().length) {
+    <app-loader label="Loading your subscriptions…" />
+  } @else if (subs.error()) {
+    <app-error-state title="Couldn't load your subscriptions" [message]="subs.error()!" (retry)="subs.reload()" />
+  } @else if (!subs.data().length) {
+    <app-empty-state icon="bi-calendar2-week" title="No subscriptions yet" message="Get homemade lunch or dinner every working day, with free delivery.">
+      <a routerLink="/subscriptions" class="btn btn-primary"><i class="bi bi-calendar2-check"></i> See plans</a>
+    </app-empty-state>
+  } @else {
+    @for (s of subs.data(); track s.id) {
+      @let live = s.status === 'ACTIVE' || s.status === 'PAUSED';
+      @let next = upcoming(s);
+      <article class="card sub" [class.sub--ended]="!live">
+        <header class="sub__head">
+          <div>
+            <h2>{{ s.planName }}</h2>
+            <span class="text-muted text-sm">{{ s.subscriptionNumber }} · {{ mealLabel[s.mealType] }}</span>
+          </div>
+          <app-status-badge [status]="s.status" />
+        </header>
+
+        <div class="progress" role="progressbar" [attr.aria-valuenow]="s.mealsConsumed" aria-valuemin="0" [attr.aria-valuemax]="s.totalMeals" [attr.aria-label]="'Meals delivered'">
+          <span [style.width.%]="percent(s)"></span>
+        </div>
+        <p class="sub__count"><strong>{{ s.mealsConsumed }}</strong> of {{ s.totalMeals }} meals delivered</p>
+
+        @if (s.status === 'PAUSED') {
+          <p class="note note--warn"><i class="bi bi-pause-circle"></i> Paused@if (s.pausedOn) { since {{ shortDate(s.pausedOn) }}}. Resume to schedule your remaining meals.</p>
+        }
+
+        <dl class="facts">
+          <div><dt>Dates</dt><dd>{{ shortDate(s.startDate) }} – {{ shortDate(s.endDate) }}</dd></div>
+          <div><dt>Deliver to</dt><dd>{{ s.deliveryAddress.label }}: {{ s.deliveryAddress.line1 }}, {{ s.deliveryAddress.city }}</dd></div>
+          <div><dt>Plan price</dt><dd>{{ s.amountPaid | inr }} · {{ s.paymentMethod === 'COD' ? 'cash / UPI on delivery' : 'paid online' }}</dd></div>
+        </dl>
+
+        @if (s.status === 'ACTIVE' && next.length) {
+          <h3>Upcoming meals</h3>
+          <ul class="meals">
+            @for (m of next.slice(0, upcomingShown); track m.date + m.period) {
+              <li>
+                <i class="bi" [class.bi-sun]="m.period === 'LUNCH'" [class.bi-moon-stars]="m.period === 'DINNER'"></i>
+                <span>{{ shortDate(m.date) }} · {{ m.period === 'LUNCH' ? 'Lunch' : 'Dinner' }}</span>
+                @if (canSkip(s, m)) {
+                  <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() === s.id" (click)="skip(s, m)">Skip</button>
+                } @else {
+                  <span class="text-muted text-sm">Being prepared</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        <button type="button" class="btn btn-ghost btn-sm" [attr.aria-expanded]="expanded().has(s.id)" (click)="toggleSchedule(s.id)">
+          <i class="bi" [class.bi-chevron-down]="!expanded().has(s.id)" [class.bi-chevron-up]="expanded().has(s.id)"></i>
+          {{ expanded().has(s.id) ? 'Hide' : 'Show' }} full schedule ({{ s.schedule.length }})
+        </button>
+        @if (expanded().has(s.id)) {
+          <ul class="schedule">
+            @for (m of s.schedule; track m.date + m.period) {
+              <li class="schedule__item schedule__item--{{ m.status | lowercase }}">
+                <span>{{ shortDate(m.date) }} · {{ m.period === 'LUNCH' ? 'Lunch' : 'Dinner' }}</span>
+                <span>{{ m.status === 'SCHEDULED' ? 'Scheduled' : m.status === 'DELIVERED' ? 'Delivered' : 'Skipped' }}</span>
+              </li>
+            } @empty {
+              <li class="text-muted text-sm">No meals scheduled.</li>
+            }
+          </ul>
+        }
+
+        @if (live) {
+          <footer class="sub__actions">
+            @if (s.status === 'ACTIVE') {
+              <button type="button" class="btn btn-outline btn-sm" [disabled]="busy() === s.id" (click)="pause(s)"><i class="bi bi-pause-circle"></i> Pause</button>
+            } @else {
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() === s.id" (click)="resume(s)"><i class="bi bi-play-circle"></i> Resume</button>
+            }
+            <button type="button" class="btn btn-ghost btn-sm text-danger" [disabled]="busy() === s.id" (click)="cancel(s)"><i class="bi bi-x-circle"></i> Cancel</button>
+            @if (busy() === s.id) {
+              <app-loader [inline]="true" />
+            }
+          </footer>
+        }
+      </article>
+    }
+  }
+</div>

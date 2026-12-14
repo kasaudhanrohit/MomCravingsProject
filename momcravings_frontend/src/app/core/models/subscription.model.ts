@@ -1,4 +1,4 @@
-import { IsoDate, IsoDateTime } from './common.model';
+import { Address, IsoDate, IsoDateTime, MealPeriod } from './common.model';
 
 export type PlanMealType = 'LUNCH' | 'DINNER' | 'LUNCH_DINNER';
 export type PlanDuration = 'WEEKLY' | 'MONTHLY';
@@ -19,10 +19,13 @@ export interface SubscriptionPlan {
   active: boolean;
 }
 
+export type MealDeliveryStatus = 'SCHEDULED' | 'DELIVERED' | 'SKIPPED';
+
+/** One meal of a subscription. A SCHEDULED meal counts as DELIVERED once its meal window has ended. */
 export interface MealDelivery {
   date: IsoDate;
-  period: 'LUNCH' | 'DINNER';
-  status: 'SCHEDULED' | 'DELIVERED' | 'SKIPPED';
+  period: MealPeriod;
+  status: MealDeliveryStatus;
 }
 
 export interface CustomerSubscription {
@@ -38,8 +41,12 @@ export interface CustomerSubscription {
   totalMeals: number;
   mealsConsumed: number;
   status: SubscriptionStatus;
+  /** Plan price at purchase; paid on delivery (cash / UPI) while online payment isn't available. */
   amountPaid: number;
+  paymentMethod: 'ONLINE' | 'COD';
+  deliveryAddress: Address;
   pausedOn?: IsoDate;
+  /** In date order; lunch before dinner on the same day. */
   schedule: MealDelivery[];
   createdAt: IsoDateTime;
 }
@@ -51,4 +58,9 @@ export interface SubscribeRequest {
   startDate: IsoDate;
   addressId: string;
   paymentMethod: 'ONLINE' | 'COD';
+}
+
+export interface SkipMealRequest {
+  date: IsoDate;
+  period: MealPeriod;
 }

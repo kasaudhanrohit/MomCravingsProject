@@ -1,0 +1,50 @@
+<app-page-header title="My Orders" subtitle="Track today's meals and look back at what you've ordered." [crumbs]="[{ label: 'My Orders' }]">
+  <a routerLink="/menu" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New order</a>
+</app-page-header>
+
+<div class="container orders">
+  @if (orders.loading() && !orders.data().length) {
+    <app-loader label="Loading your orders…" />
+  } @else if (orders.error()) {
+    <app-error-state title="Couldn't load your orders" [message]="orders.error()!" (retry)="orders.reload()" />
+  } @else if (!orders.data().length) {
+    <app-empty-state icon="bi-bag" title="No orders yet" message="Your homemade meals will show up here once you place an order.">
+      <a routerLink="/menu" class="btn btn-primary"><i class="bi bi-journal-text"></i> Browse menu</a>
+      <a routerLink="/subscriptions" class="btn btn-outline">See tiffin plans</a>
+    </app-empty-state>
+  } @else {
+    <div class="filters" role="tablist" aria-label="Filter orders">
+      @for (f of filters; track f.id) {
+        <button type="button" role="tab" class="filter" [class.is-active]="filter() === f.id" [attr.aria-selected]="filter() === f.id" (click)="filter.set(f.id)">
+          {{ f.label }} <span class="filter__count">{{ counts()[f.id] }}</span>
+        </button>
+      }
+    </div>
+
+    <ul class="list">
+      @for (o of visible(); track o.id) {
+        <li>
+          <a class="card order" [routerLink]="['/my-orders', o.id]">
+            <div class="order__head">
+              <div>
+                <strong class="order__number">{{ o.orderNumber }}</strong>
+                <span class="text-muted text-sm">Placed {{ placedOn(o) }}</span>
+              </div>
+              <app-status-badge [status]="o.status" />
+            </div>
+            <p class="order__items">{{ itemSummary(o) }}</p>
+            <div class="order__foot">
+              <span class="order__when">
+                <i class="bi" [class.bi-truck]="o.fulfilmentType === 'DELIVERY'" [class.bi-shop]="o.fulfilmentType === 'PICKUP'"></i>
+                {{ o.fulfilmentType === 'DELIVERY' ? 'Delivery' : 'Pickup' }} · {{ scheduled(o) }}, {{ o.slot.label }}
+              </span>
+              <strong>{{ o.total | inr }}</strong>
+            </div>
+          </a>
+        </li>
+      } @empty {
+        <li><app-empty-state [compact]="true" icon="bi-funnel" title="Nothing here" message="No orders match this filter." /></li>
+      }
+    </ul>
+  }
+</div>

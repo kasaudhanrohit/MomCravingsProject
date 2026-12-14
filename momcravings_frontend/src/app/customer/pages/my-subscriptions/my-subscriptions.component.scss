@@ -1,0 +1,47 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.subs { padding-block: 28px 64px; max-width: 860px; display: flex; flex-direction: column; gap: 18px; }
+
+.sub { padding: 20px; }
+.sub--ended { opacity: 0.85; }
+.sub__head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;
+  h2 { font-size: 1.15rem; margin: 0 0 2px; }
+}
+.progress {
+  height: 10px; border-radius: 999px; background: var(--mc-cream); overflow: hidden;
+  span { display: block; height: 100%; background: var(--mc-accent); border-radius: inherit; transition: width 0.3s; }
+}
+.sub__count { margin: 6px 0 12px; font-size: 0.88rem; color: var(--mc-muted); strong { color: var(--mc-text); } }
+
+.facts {
+  margin: 0 0 14px; display: grid; gap: 10px;
+  @include up($bp-md) { grid-template-columns: repeat(3, 1fr); }
+  dt { font-size: 0.78rem; color: var(--mc-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  dd { margin: 2px 0 0; font-size: 0.9rem; }
+}
+h3 { font-size: 0.95rem; margin: 4px 0 8px; }
+.meals {
+  list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column;
+  li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--mc-border); min-height: 42px; }
+  li > span:first-of-type { flex: 1; }
+  .bi { color: var(--mc-primary); }
+}
+.schedule {
+  list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px;
+  @include up($bp-sm) { grid-template-columns: repeat(2, 1fr); }
+}
+.schedule__item {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; background: #faf8f6;
+}
+.schedule__item--delivered { background: var(--mc-accent-soft); }
+.schedule__item--skipped { color: var(--mc-muted); text-decoration: line-through; }
+
+.sub__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--mc-border); }
+
+.note {
+  display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; margin: 0 0 12px;
+  .bi { margin-top: 2px; }
+}
+.note--warn { background: var(--mc-warning-soft); color: var(--mc-warning); }
