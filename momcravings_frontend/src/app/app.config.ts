@@ -6,6 +6,7 @@ import {
   ApplicationRef,
   LOCALE_ID,
   PLATFORM_ID,
+  REQUEST,
   inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -54,6 +55,11 @@ export const appConfig: ApplicationConfig = {
       if (isPlatformBrowser(inject(PLATFORM_ID))) {
         // Not awaited: a sleeping API must not hold up the first render.
         inject(AuthService).revalidate();
+      } else if (!inject(REQUEST, { optional: true })) {
+        // Build time (route extraction / prerender): no incoming request, so the SSR API timeout
+        // in serverUrlInterceptor does not apply and a sleeping API would stall the build.
+        // Seed settings are used; real values load per request or in the browser.
+        return;
       }
       return firstValueFrom(inject(SettingsService).load());
     }),
