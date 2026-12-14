@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, of, throwError } from 'rxjs';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API } from '../../constants';
 import { ApiError, DailyMenu, IsoDate } from '../../models';
-import { MenuApi } from '../menu.api';
+import { MenuApi, PastMenuSummary } from '../menu.api';
 
 @Injectable()
 export class HttpMenuApi extends MenuApi {
@@ -27,5 +27,15 @@ export class HttpMenuApi extends MenuApi {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/id/${id}`);
+  }
+
+  pastSummary(): Observable<PastMenuSummary> {
+    return this.http.get<PastMenuSummary>(environment.apiBaseUrl + API.adminPastMenus);
+  }
+
+  deletePast(before: IsoDate): Observable<number> {
+    return this.http
+      .delete<{ deleted: number }>(environment.apiBaseUrl + API.adminPastMenus, { params: { before } })
+      .pipe(map((r) => r.deleted));
   }
 }

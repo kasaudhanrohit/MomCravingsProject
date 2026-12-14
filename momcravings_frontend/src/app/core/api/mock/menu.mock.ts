@@ -3,8 +3,9 @@ import { Observable } from 'rxjs';
 import { STORAGE_KEYS } from '../../constants';
 import { seedMenus } from '../../data/menus.data';
 import { DailyMenu, IsoDate } from '../../models';
+import { todayIso } from '../../utils';
 import { StorageService } from '../../services/storage.service';
-import { MenuApi } from '../menu.api';
+import { MenuApi, PastMenuSummary } from '../menu.api';
 import { MockCollection, apiError, mockCall } from './mock-backend';
 
 @Injectable()
@@ -32,5 +33,23 @@ export class MockMenuApi extends MenuApi {
 
   delete(id: string): Observable<void> {
     return mockCall(() => this.menus.remove(id, 'Menu'));
+  }
+
+  pastSummary(): Observable<PastMenuSummary> {
+    return mockCall(() => {
+      const past = this.menus.all().filter((m) => m.date < todayIso()).map((m) => m.date).sort();
+      return past.length ? { count: past.length, oldest: past[0] } : { count: 0 };
+    });
+  }
+
+  deletePast(before: IsoDate): Observable<number> {
+    return mockCall(() => {
+      if (before > todayIso()) {
+        throw apiError(400, "Only past menus can be deleted: 'before' must be today or earlier.", 'Invalid date');
+      }
+      const old = this.menus.all().filter((m) => m.date < before);
+      old.forEach((m) => this.menus.remove(m.id, 'Menu'));
+      return old.length;
+    });
   }
 }

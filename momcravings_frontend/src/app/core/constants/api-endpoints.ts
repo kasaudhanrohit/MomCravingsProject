@@ -31,5 +31,6 @@ export const API = {
   customers: '/admin/customers',
   deliveryPersons: '/admin/delivery-persons',
   adminPickupLocations: '/admin/pickup-locations',
+  adminPastMenus: '/admin/menus/past',
   contact: '/contact-messages',
 } as const;

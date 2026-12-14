@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
+import { PastMenuSummary } from '../../../core/api/menu.api';
 import { DailyMenu, FoodItem, IsoDate, MealPeriod, MealSlotConfig, Weekday } from '../../../core/models';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { FoodService } from '../../../core/services/food.service';
@@ -16,6 +17,12 @@ import { Time12Pipe } from '../../../shared/pipes/time12.pipe';
 import { dayLabel } from '../../admin-shared';
 
 const DAYS_SHOWN = 14;
+/** "Delete past menus" choices: how many recent past days to keep. */
+const KEEP_OPTIONS = [
+  { days: 0, label: 'Delete all past menus' },
+  { days: 7, label: 'Keep the last 7 days' },
+  { days: 30, label: 'Keep the last 30 days' },
+];
 const WEEKDAYS: Weekday[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 interface DayCard {
@@ -44,6 +51,12 @@ interface MenuData {
     .day__meals .bi { color: var(--mc-primary); margin-right: 4px; }
     .day__note { font-size: 0.8rem; font-style: italic; color: var(--mc-muted); margin: 0; }
     .day__foot { margin-top: auto; display: flex; gap: 6px; }
+    .past { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+    .past__info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .past__info .bi { font-size: 1.3rem; color: var(--mc-muted); }
+    .past__info p { margin: 0; }
+    .past__actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .past__actions .select { min-height: 36px; padding-block: 5px; width: auto; }
     .ed { display: flex; flex-direction: column; gap: 18px; }
     .ed__meal { border: 1px solid var(--mc-border); border-radius: var(--mc-radius-md); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .ed__meal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -73,6 +86,11 @@ export class AdminMenusComponent {
   protected readonly saving = signal(false);
   protected readonly periods: MealPeriod[] = ['LUNCH', 'DINNER'];
 
+  protected readonly keepOptions = KEEP_OPTIONS;
+  protected readonly past = signal<PastMenuSummary | null>(null);
+  protected readonly keepDays = signal(0);
+  protected readonly clearing = signal(false);
+
   protected readonly days = computed<DayCard[]>(() => {
     const workingDays = this.settings.settings().workingDays;
     const today = todayIso();
@@ -94,6 +112,47 @@ export class AdminMenusComponent {
 
   constructor() {
     this.load();
+    this.loadPast();
+  }
+
+  /** Past menus aren't used any more (orders keep their own copy of dishes and prices). */
+  protected loadPast(): void {
+    this.menuService.pastSummary().subscribe({
+      next: (summary) => this.past.set(summary),
+      error: () => this.past.set(null),
+    });
+  }
+
+  protected async clearPast(): Promise<void> {
+    const keep = this.keepDays();
+    const before = toIsoDate(addDays(parseIsoDate(todayIso()), -keep));
+    const ok = await this.confirm.confirm({
+      title: 'Delete past menus?',
+      message: keep
+        ? `Custom menus dated before ${dayLabel(before)} are deleted for good. The last ${keep} days, today and upcoming menus stay. Orders and reports are not affected.`
+        : 'Every custom menu before today is deleted for good. Today and upcoming menus stay. Orders and reports are not affected.',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) {
+      return;
+    }
+    this.clearing.set(true);
+    this.menuService.deletePast(before).subscribe({
+      next: (deleted) => {
+        this.clearing.set(false);
+        this.toast.success(deleted ? `${deleted} past ${deleted === 1 ? 'menu' : 'menus'} deleted` : 'Nothing to delete', keep ? `Kept the last ${keep} days` : undefined);
+        this.loadPast();
+        // The week on screen may include past days.
+        if (this.start() < todayIso()) {
+          this.load();
+        }
+      },
+      error: (err: unknown) => {
+        this.clearing.set(false);
+        this.toast.error('Past menus not deleted', toApiError(err).detail);
+      },
+    });
   }
 
   protected load(): void {

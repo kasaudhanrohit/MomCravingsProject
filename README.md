@@ -183,7 +183,7 @@ Sign in as an admin and open `/admin` (mock mode: `admin@momcravings.in` / `Admi
 | --- | --- |
 | Dashboard | Today's orders, revenue and COD still due; 14-day revenue bars; today's orders by status; what to cook per meal; latest orders |
 | Orders | Date range (presets or custom, up to 120 days), status filter, search by order number, name or mobile. The order dialog moves the status, assigns a rider, marks cash collected and shows the history |
-| Foods, Categories, Menus, Coupons | Create, edit and deactivate; menus are edited per day and meal for the next 14 days |
+| Foods, Categories, Menus, Coupons | Create, edit and deactivate; menus are edited per day and meal for the next 14 days. Past menus (before today) can be deleted, all or keeping the last 7 or 30 days |
 | Subscriptions | Customer subscriptions (pause, resume, cancel, payment) and subscription plans |
 | Customers | Orders, spend and live subscriptions per customer; block or unblock |
 | Payments | Cash-on-delivery orders and subscriptions, due vs collected |
@@ -215,6 +215,7 @@ Admin API endpoints (ADMIN role):
 | GET, PATCH | `/admin/customers`, `/admin/customers/{id}/status` | Customer totals; block or unblock |
 | GET, POST, PUT, DELETE | `/admin/delivery-persons[/{id}]` | Riders |
 | GET, POST, PUT, DELETE | `/admin/pickup-locations[/{id}]` | Pickup points |
+| GET, DELETE | `/admin/menus/past[?before=]` | Count, or delete, menus dated before today (or `before`) |
 
 ### Registration (email OTP)
 

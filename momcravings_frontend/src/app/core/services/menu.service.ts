@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
-import { MenuApi } from '../api/menu.api';
+import { MenuApi, PastMenuSummary } from '../api/menu.api';
 import { BusinessSettings, DailyMenu, FoodItem, IsoDate, MealAvailability, MealPeriod, MealSlotConfig, Weekday } from '../models';
 import { addDays, atTime, formatTime, parseIsoDate, toIsoDate, todayIso } from '../utils';
 import { FoodService } from './food.service';
@@ -49,6 +49,14 @@ export class MenuService {
 
   delete(id: string): Observable<void> {
     return this.api.delete(id);
+  }
+
+  pastSummary(): Observable<PastMenuSummary> {
+    return this.api.pastSummary();
+  }
+
+  deletePast(before: IsoDate): Observable<number> {
+    return this.api.deletePast(before);
   }
 
   /** Everything the Lunch / Dinner pages need for one meal period on one date. */

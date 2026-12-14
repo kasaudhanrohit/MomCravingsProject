@@ -12,6 +12,36 @@
   </div>
   <p class="text-muted mb-0 text-sm">{{ rangeLabel() }}</p>
 
+  @if (past(); as p) {
+    <section class="card past" aria-label="Past menus">
+      <div class="past__info">
+        <i class="bi bi-archive" aria-hidden="true"></i>
+        <div>
+          <p><strong>Past menus</strong></p>
+          <p class="text-muted text-sm">
+            @if (p.count) {
+              {{ p.count }} {{ p.count === 1 ? 'menu' : 'menus' }} from before today saved{{ p.oldest ? ', oldest ' + day(p.oldest) : '' }}. They're no longer used and can be deleted.
+            } @else {
+              No past menus saved.
+            }
+          </p>
+        </div>
+      </div>
+      @if (p.count) {
+        <div class="past__actions">
+          <select class="select" aria-label="Which past menus to delete" [ngModel]="keepDays()" (ngModelChange)="keepDays.set(+$event)">
+            @for (o of keepOptions; track o.days) {
+              <option [ngValue]="o.days">{{ o.label }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-danger btn-sm" (click)="clearPast()" [disabled]="clearing()">
+            <i class="bi bi-trash"></i> {{ clearing() ? 'Deleting…' : 'Delete' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+
   @if (data.loading() && !data.data().foods.length) {
     <app-loader label="Loading menus…" />
   } @else if (data.error()) {
