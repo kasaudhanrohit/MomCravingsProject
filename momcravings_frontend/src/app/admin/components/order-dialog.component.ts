@@ -84,7 +84,8 @@ import { dateTimeLabel, dayLabel } from '../admin-shared';
           @if (next().length) {
             <section class="od__actions">
               <h4>Move order</h4>
-              <input class="input" [(ngModel)]="note" maxlength="200" placeholder="Note for the history (optional)" aria-label="Note" />
+              <input class="input" [(ngModel)]="note" maxlength="200" placeholder="Note (optional)" aria-label="Note" />
+              <p class="text-muted text-sm" style="margin: 0">Delivered and Cancelled email the customer the order summary, with this note as the message or reason.</p>
               <div class="row">
                 @for (s of next(); track s) {
                   <button
@@ -200,7 +201,7 @@ export class OrderDialogComponent {
     if (status === 'CANCELLED') {
       const ok = await this.confirm.confirm({
         title: `Cancel ${order.orderNumber}?`,
-        message: `${order.customerName}'s order will be cancelled. Let them know on WhatsApp or by phone.`,
+        message: `${order.customerName}'s order will be cancelled and they'll get an email${this.note.trim() ? ' with your note as the reason' : ''}. For a same-day meal, also let them know on WhatsApp or by phone.`,
         confirmText: 'Cancel order',
         cancelText: 'Keep order',
         tone: 'danger',
